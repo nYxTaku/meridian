@@ -15,7 +15,8 @@ Earlier versions: [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 - Ocean extends ~40 km and curves with the Earth
 - Land collision with a "land ahead" warning; floating origin re-centres the world every 3 km
 - Time speed ×1 / ×5 / ×20 / ×50
-- Latitude/longitude in the HUD
+- Minimap (north-up, ship arrow, sailed trail, position); M opens a full pannable map
+- Compact HUD: wordmark + menu (ship, sea state, controls, about) and one bottom instrument bar
 - Performance: coarser terrain detail, limited tile processing per frame, throttled terrain raycasts
 
 ## Prototype 02: ships
@@ -51,6 +52,8 @@ Earlier versions: [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 | C | Reset camera |
 | R | Reset ship |
 | T | Time speed ×1 / ×5 / ×20 / ×50 |
+| M | Open / close the full map |
+| Esc | Close map, or open / close the menu |
 
 On touch devices, on-screen buttons replace the keys.
 
@@ -67,12 +70,15 @@ npx serve .
 - [three.js](https://threejs.org) (loaded from jsDelivr)
 
 - [3DTilesRendererJS](https://github.com/NASA-AMMOS/3DTilesRendererJS) with Cesium ion (terrain + imagery)
+- [MapLibre GL JS](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org) vector tiles (map)
 
 Planned: World Port Index, searoute-ts.
 
 ## Credits
 
 Terrain and imagery: Cesium World Terrain and Bing Maps aerial imagery via Cesium ion. Imagery © Microsoft.
+
+Map: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors.
 
 
 3D models: "Full Low Poly Sea & Ships Pack" (https://skfb.ly/pIT9V) by Muyaya Concept is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Exported per model from the original file and scaled in code.
