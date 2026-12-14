@@ -469,7 +469,8 @@ document.getElementById('tPrev').addEventListener('click', () => previewShip(shi
 document.getElementById('tNext').addEventListener('click', () => previewShip(shipIdx + 1));
 document.getElementById('titleBtn').addEventListener('click', goTitle);
 function updateTitle(dt) {
-  if (!ready && ((terrainLoaded && calibrated && spawnChecked && tilesIdle()) || terrainError)) {
+  // safety net: never keep the button locked for more than 45 s (slow connection, background tab)
+  if (!ready && ((terrainLoaded && calibrated && spawnChecked && tilesIdle()) || terrainError || (def && performance.now() > 45000))) {
     ready = true; document.body.classList.add('ready'); tSail.classList.remove('wait'); tSailNote.textContent = '';
     if (sailQueued && onTitle()) startSailing();
   }
