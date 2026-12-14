@@ -4,10 +4,20 @@ A browser-based sailing experience on a 3D model of the real Earth. Pick a real 
 
 Experience Design open brief project.
 
-**Live demo:** https://nyxtaku.github.io/meridian/ (prototype 03)
+**Live demo:** https://nyxtaku.github.io/meridian/ (prototype 04)
 Earlier versions: [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 
-## Prototype 03: real world
+## Prototype 04: title screen and map (current)
+
+- **Title screen** instead of loading straight into the ship select: wordmark, tilted menu (set sail, ships, ports & routes — coming soon, about), and a ship card with prev/next, stats, start port and sea state
+- **Loads in the background:** terrain, sea level and coastline stream behind a veil with a progress bar; the camera holds still until the world has settled, then orbits the ship. SET SAIL unlocks when ready (or starts on its own if clicked early; unlocks after 45 s at the latest)
+- **Map:** round north-up minimap (ship arrow, sailed trail, position); M or a click opens a full, pannable map with "centre on ship". MapLibre GL with OpenFreeMap vector tiles, recoloured to the game palette
+- **Decluttered HUD:** the old left panel is split into a wordmark + MENU (ship, sea state, controls, about, back to title) and one bottom instrument bar (speed, heading with rudder, throttle, time speed). The controls list becomes a short hint after setting sail
+- **UI in Figma:** colours, type styles, components and all screens so far documented in the project's Figma file
+
+## Previous versions
+
+### Prototype 03: real world
 
 - Real terrain and coastlines streamed from Cesium ion (Cesium World Terrain + Bing aerial imagery), starting off Piraeus
 - Stylized look: real elevation, flat-shaded; satellite colours snapped to a small palette (scrub, soil, limestone, white towns, terracotta roofs)
@@ -15,12 +25,10 @@ Earlier versions: [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 - Ocean extends ~40 km and curves with the Earth
 - Land collision with a "land ahead" warning; floating origin re-centres the world every 3 km
 - Time speed ×1 / ×5 / ×20 / ×50
-- Minimap (north-up, ship arrow, sailed trail, position); M opens a full pannable map
-- Title screen: the world streams and the sea level is found behind it; SET SAIL unlocks when ready. Ship picker, sea state, about
-- Compact HUD: wordmark + menu (ship, sea state, controls, about) and one bottom instrument bar
+- Latitude/longitude in the HUD
 - Performance: coarser terrain detail, limited tile processing per frame, throttled terrain raycasts
 
-## Prototype 02: ships
+### Prototype 02: ships
 
 - Ship select screen with three ships, each with its own handling:
 
@@ -35,7 +43,7 @@ Earlier versions: [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 - Camera adapts to the ship's size and stays clear of land
 - About panel with model credits
 
-## Prototype 01: sailing
+### Prototype 01: sailing
 
 - Ocean with layered Gerstner waves and a sea-state slider (calm to very rough)
 - Ships float on the waves: pitch and roll from four hull sample points
@@ -70,17 +78,15 @@ npx serve .
 ## Stack
 
 - [three.js](https://threejs.org) (loaded from jsDelivr)
-
 - [3DTilesRendererJS](https://github.com/NASA-AMMOS/3DTilesRendererJS) with Cesium ion (terrain + imagery)
 - [MapLibre GL JS](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org) vector tiles (map)
 
-Planned: World Port Index, searoute-ts.
+Next (prototype 05): pick a start port and destination on the map, real sea routes with searoute-ts and the World Port Index, autopilot.
 
 ## Credits
 
 Terrain and imagery: Cesium World Terrain and Bing Maps aerial imagery via Cesium ion. Imagery © Microsoft.
 
 Map: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap contributors.
-
 
 3D models: "Full Low Poly Sea & Ships Pack" (https://skfb.ly/pIT9V) by Muyaya Concept is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Exported per model from the original file and scaled in code.
