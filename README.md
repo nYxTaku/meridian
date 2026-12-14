@@ -5,7 +5,7 @@ A browser-based sailing experience on a 3D model of the real Earth. Pick a real 
 Experience Design open brief project.
 
 **Live demo:** https://nyxtaku.github.io/meridian/ (prototype 04)
-Earlier versions: [prototype 02](https://nyxtaku.github.io/meridian/p02/)
+Earlier versions: [prototype 03](https://nyxtaku.github.io/meridian/p03/) · [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 
 ## Prototype 04: title screen and map (current)
 
