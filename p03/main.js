@@ -382,7 +382,8 @@ function makeCards() {
   SHIPS.forEach((s, i) => {
     const b = document.createElement('button');
     b.className = 'card';
-    b.innerHTML = `<img alt="${s.name}" src="${thumbnail(s)}">
+    s.thumb = thumbnail(s);
+    b.innerHTML = `<img alt="${s.name}" src="${s.thumb}">
       <div class="num disp">0${i + 1}</div>
       <h3 class="disp">${s.name.toUpperCase()}</h3>
       <div class="meta">${Math.round(s.L)} m long · top speed ${(s.maxSpeed * 1.94384).toFixed(0)} kn<br>${s.blurb}</div>
@@ -390,27 +391,104 @@ function makeCards() {
       <div class="stat"><span class="lbl">TURNING</span>${dots(s.stats.turning)}</div>
       <div class="stat"><span class="lbl">STABILITY</span>${dots(s.stats.stability)}</div>
       <div class="go disp">SAIL — ${i + 1}</div>`;
-    b.addEventListener('click', () => chooseShip(i));
+    b.addEventListener('click', () => pickFromSelect(i));
     cardsEl.appendChild(b);
   });
   document.getElementById('loading').style.display = 'none';
+  previewShip(0);
 }
-function chooseShip(i) {
-  def = SHIPS[i];
+// show a ship (title screen, select screen) without starting
+let shipIdx = 0;
+function previewShip(i) {
+  shipIdx = (i + SHIPS.length) % SHIPS.length;
+  const s = SHIPS[shipIdx]; if (!s.obj) return;
+  def = s;
   if (shipObj) shipRoot.remove(shipObj);
   shipObj = def.obj; shipRoot.add(shipObj);
   L = def.L; W = def.W;
   ship.v = 0; ship.level = 1; ship.rudder = 0; updateTele();
   cam.zoom = def.zoom; cam.orbitYaw = 0; cam.orbitPitch = 0;
   document.getElementById('shipName').textContent = def.name;
-  document.getElementById('select').classList.remove('show'); document.body.classList.remove('choosing');
-  setMenu(false);
+  document.getElementById('tNum').textContent = `0${shipIdx + 1} / 0${SHIPS.length}`;
+  document.getElementById('tThumb').src = def.thumb; document.getElementById('tThumb').alt = def.name;
+  document.getElementById('tName').textContent = def.name.toLowerCase();
+  document.getElementById('tMeta').innerHTML = `${Math.round(def.L)} m long · top speed ${(def.maxSpeed * 1.94384).toFixed(0)} kn<br>${def.blurb}`;
+  document.getElementById('tStats').innerHTML = ['speed', 'turning', 'stability'].map(k => `<div class="stat"><span class="lbl">${k.toUpperCase()}</span>${dots(def.stats[k])}</div>`).join('');
+}
+function startSailing() {
+  if (!def) return;
+  document.getElementById('select').classList.remove('show');
+  document.body.classList.remove('choosing', 'title');
+  setMenu(false); about.classList.remove('show');
+  cam.orbitYaw = 0; cam.orbitPitch = 0;
   playing = true; window.focus();
   showHint();
   if (map) map.resize();
 }
-function openSelect() { document.body.classList.add('choosing'); playing = false; input.left = input.right = false; document.getElementById('select').classList.add('show'); }
-document.getElementById('changeShip').addEventListener('click', openSelect);
+function chooseShip(i) { previewShip(i); startSailing(); }
+
+// ship select overlay: from the title screen it only picks; in game it picks and continues
+let selectFor = 'title';
+const selectEl = document.getElementById('select');
+function openSelect(mode) {
+  selectFor = mode;
+  if (mode === 'play') { document.body.classList.add('choosing'); playing = false; input.left = input.right = false; setMenu(false); }
+  selectEl.classList.add('show');
+}
+function closeSelect() {
+  selectEl.classList.remove('show');
+  if (selectFor === 'play') startSailing();
+}
+function pickFromSelect(i) {
+  if (selectFor === 'play') chooseShip(i);
+  else { previewShip(i); selectEl.classList.remove('show'); }
+}
+document.getElementById('selectBack').addEventListener('click', closeSelect);
+
+// ---------- title screen ----------
+// The world streams and the sea level is found behind the title; SET SAIL unlocks once it has settled.
+const onTitle = () => document.body.classList.contains('title');
+let ready = false, sailQueued = false, loadP = 0, titleTimer = 0;
+const tSail = document.getElementById('tSail'), tSailNote = document.getElementById('tSailNote');
+const tLoad = document.getElementById('tLoad'), tBar = document.getElementById('tBar');
+function sail() {
+  if (!def) return;
+  if (ready) startSailing();
+  else { sailQueued = true; tSailNote.textContent = 'STARTING WHEN READY…'; }
+}
+function goTitle() {
+  if (mapFull) setMapFull(false);
+  setMenu(false); about.classList.remove('show');
+  playing = false; input.left = input.right = false; ship.level = 1; updateTele();
+  document.body.classList.add('title');
+}
+tSail.addEventListener('click', sail);
+document.getElementById('tShips').addEventListener('click', () => openSelect('title'));
+document.getElementById('tAbout').addEventListener('click', () => about.classList.add('show'));
+document.getElementById('tPrev').addEventListener('click', () => previewShip(shipIdx - 1));
+document.getElementById('tNext').addEventListener('click', () => previewShip(shipIdx + 1));
+document.getElementById('titleBtn').addEventListener('click', goTitle);
+function updateTitle(dt) {
+  if (!ready && ((terrainLoaded && calibrated && spawnChecked && tilesIdle()) || terrainError)) {
+    ready = true; document.body.classList.add('ready'); tSail.classList.remove('wait'); tSailNote.textContent = '';
+    if (sailQueued && onTitle()) startSailing();
+  }
+  titleTimer += dt; if (titleTimer < 0.2) return; titleTimer = 0;
+  let target, txt;
+  if (terrainError) { target = 1; txt = 'TERRAIN COULD NOT LOAD — OPEN SEA ONLY'; }
+  else if (!def) { target = 0.05; txt = 'LOADING SHIPS…'; }
+  else if (!terrainLoaded) { target = 0.15; txt = 'LOADING TERRAIN…'; }
+  else if (!calibrated) {
+    const st = tiles.stats, busy = st.downloading + st.parsing + st.queued;
+    target = 0.2 + 0.5 * (st.loaded / Math.max(1, st.loaded + busy)); txt = 'LOADING TERRAIN · FINDING SEA LEVEL…';
+  } else if (!ready) { target = 0.85; txt = 'LOADING COASTLINE…'; }
+  else { target = 1; txt = 'READY — OFF PIRAEUS'; }
+  loadP = Math.max(loadP, target);
+  tBar.style.width = (loadP * 100).toFixed(0) + '%';
+  tLoad.textContent = txt;
+  if (!ready) { tSail.style.setProperty('--p', loadP.toFixed(2)); if (!sailQueued) tSailNote.textContent = Math.round(loadP * 100) + '%'; }
+}
+document.getElementById('changeShip').addEventListener('click', () => openSelect('play'));
 const about = document.getElementById('about');
 document.getElementById('aboutBtn').addEventListener('click', () => about.classList.add('show'));
 document.getElementById('aboutClose').addEventListener('click', () => about.classList.remove('show'));
@@ -453,7 +531,17 @@ function resetShip() { recenterTo(START.lat * DEG, START.lon * DEG); Object.assi
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-  if (!playing) { if (['1', '2', '3'].includes(k) && SHIPS[0].obj) chooseShip(+k - 1); return; }
+  if (!playing) {
+    const selOpen = selectEl.classList.contains('show');
+    if (k === 'escape') { if (about.classList.contains('show')) about.classList.remove('show'); else if (selOpen) closeSelect(); return; }
+    if (['1', '2', '3'].includes(k) && SHIPS[0].obj) { if (selOpen) pickFromSelect(+k - 1); else if (onTitle()) previewShip(+k - 1); return; }
+    if (onTitle() && !selOpen && !about.classList.contains('show')) {
+      if (k === 'enter' && !e.repeat) sail();
+      if (k === 'arrowleft' || k === 'a') previewShip(shipIdx - 1);
+      if (k === 'arrowright' || k === 'd') previewShip(shipIdx + 1);
+    }
+    return;
+  }
   if (k === 'a' || k === 'arrowleft') input.left = true;
   if (k === 'd' || k === 'arrowright') input.right = true;
   if (e.repeat) return;
@@ -484,8 +572,12 @@ function setSea() {
   oceanMat.uniforms.uScale.value = seaScale;
   oceanMat.uniforms.uFoamH.value = totalAmp() * 0.55;
   seaLbl.textContent = v < 0.25 ? 'CALM' : v < 0.6 ? 'MODERATE' : v < 0.85 ? 'ROUGH' : 'VERY ROUGH';
+  tSeaLbl.textContent = seaLbl.textContent;
 }
-sea.addEventListener('input', setSea); setSea();
+const tSea = document.getElementById('tSea'), tSeaLbl = document.getElementById('tSeaLbl');
+sea.addEventListener('input', () => { tSea.value = sea.value; setSea(); });
+tSea.addEventListener('input', () => { sea.value = tSea.value; setSea(); });
+setSea();
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
@@ -652,6 +744,7 @@ function step() {
   if (terrainLoaded && calibrated && !spawnChecked) spawnChecked = checkSpawn();
   if (terrainLoaded && calibrated && spawnChecked && !terrainError) setStatus(null);
   else if (!terrainError) setStatus(terrainLoaded ? 'FINDING SEA LEVEL…' : 'LOADING TERRAIN…');
+  updateTitle(dt);
 
   if (def) {
     // helm
@@ -721,7 +814,7 @@ function step() {
   // camera: chase while playing, slow orbit on the select screen
   if (!playing) cam.spin += dt * 0.12;
   if (!cam.dragging && playing) { cam.idle += dt; if (cam.idle > 2.5 && Math.abs(ship.v) > 1) { cam.orbitYaw *= 1 - ease(0.8, dt); cam.orbitPitch *= 1 - ease(0.8, dt); } }
-  const z = def ? cam.zoom : 40, lookH = def ? Math.max(2, def.H * 0.35) : 2;
+  const z = def ? cam.zoom * (playing ? 1 : 1.3) : 40, lookH = def ? Math.max(2, def.H * 0.35) : 2;
   const cYaw = ship.yaw + Math.PI + cam.orbitYaw + (playing ? 0 : cam.spin + 0.9);
   const cPitch = (def ? def.pitch : 0.3) + cam.orbitPitch;
   desired.set(ship.x + Math.sin(cYaw) * Math.cos(cPitch) * z, ship.y + lookH + Math.sin(cPitch) * z, ship.z + Math.cos(cYaw) * Math.cos(cPitch) * z);
@@ -768,7 +861,7 @@ function step() {
 }
 requestAnimationFrame(step);
 
-loadShips().catch(e => { document.getElementById('loading').textContent = 'COULD NOT LOAD THE SHIP MODELS. RELOAD TO TRY AGAIN.'; console.error(e); });
+loadShips().catch(e => { tLoad.textContent = 'COULD NOT LOAD THE SHIP MODELS — RELOAD'; document.getElementById('loading').textContent = 'COULD NOT LOAD THE SHIP MODELS. RELOAD TO TRY AGAIN.'; console.error(e); });
 
 // debug handle for inspecting the live page
 window.__meridian = { tiles, ship, camera, scene, renderer, THREE, get map() { return map; }, terrainAt, surfaceAt, isLand, get seaHeight() { return seaHeight; }, get calibrated() { return calibrated; }, get terrainLoaded() { return terrainLoaded; }, get spawnChecked() { return spawnChecked; } };

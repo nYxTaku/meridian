@@ -100,6 +100,50 @@
   #about a { color:var(--ink); }
   #about .btn { margin-top:18px; padding:9px 26px; }
   body.choosing #brand, body.choosing #menu, body.choosing #bar, body.choosing #mapWrap, body.choosing #touch, body.choosing #warn, body.choosing #hint { display:none; }
+  body.title #brand, body.title #menu, body.title #bar, body.title #mapWrap, body.title #touch, body.title #warn, body.title #hint, body.title #status { display:none; }
+
+
+  /* title screen */
+  #title { position:fixed; inset:0; display:none; z-index:10; user-select:none; }
+  body.title #title { display:block; }
+  #title .veil { position:absolute; inset:0; background:var(--bg); opacity:0.92; transition:opacity 1.6s ease; pointer-events:none; }
+  body.ready #title .veil { opacity:0; }
+  #title .fade { position:absolute; inset:0; background:linear-gradient(90deg, rgba(236,234,229,0.9) 0%, rgba(236,234,229,0.55) 32%, rgba(236,234,229,0) 58%); pointer-events:none; }
+  .tLeft { position:absolute; left:clamp(24px, 5vw, 72px); top:50%; transform:translateY(-52%); }
+  .logo { margin:0; font-size:clamp(64px, 11vh, 120px); letter-spacing:-0.07em; line-height:0.9; position:relative; display:inline-block; }
+  .logo::after { content:''; position:absolute; left:-2%; right:-4%; bottom:0.12em; height:0.22em; background:var(--mint); z-index:-1; }
+  .tag { margin:14px 0 0 4px; font-size:13px; letter-spacing:0.04em; color:var(--muted); }
+  .tMenu { display:flex; flex-direction:column; align-items:flex-start; margin-top:clamp(24px, 6vh, 56px); transform:rotate(-4deg); transform-origin:left center; }
+  .item { position:relative; background:none; border:none; color:var(--ink); cursor:pointer; font-family:'Anonymous Pro','Courier New',monospace; font-weight:700; font-size:clamp(36px, 6.4vh, 60px); letter-spacing:-0.05em; line-height:1; padding:4px 12px 8px; text-align:left; white-space:nowrap; }
+  .item span { position:relative; z-index:1; }
+  .item::before { content:''; position:absolute; left:6px; right:6px; bottom:12px; height:0.36em; background:var(--mint); transform:scaleX(0); transform-origin:left; transition:transform .18s ease; }
+  .item:hover::before, .item:focus-visible::before { transform:scaleX(1); }
+  .item:focus-visible { outline:none; }
+  .item small { position:relative; z-index:1; font-size:12px; letter-spacing:0.08em; margin-left:12px; vertical-align:middle; color:var(--muted); }
+  .item.primary { font-size:clamp(52px, 9.5vh, 92px); }
+  .item.primary::before { transform:scaleX(1); }
+  .item.primary:hover::before { background:#5FD6B8; }
+  .item.wait { color:rgba(30,30,28,0.45); }
+  .item.wait::before { transform:scaleX(var(--p, 0)); transition:transform .4s ease; }
+  .item:disabled { color:rgba(30,30,28,0.32); cursor:default; }
+  .item:disabled::before { display:none; }
+  .tCard { right:clamp(24px, 4vw, 56px); top:50%; transform:translateY(-50%); width:330px; padding:18px 18px 16px; border-width:3px; border-radius:28px; }
+  .tCard .head { display:flex; justify-content:space-between; align-items:center; }
+  .tCard .head .n { font-size:11px; color:var(--muted); }
+  .tCard img { width:100%; aspect-ratio:16/10; object-fit:contain; background:#E1DED7; border-radius:18px; display:block; margin-top:10px; }
+  .tCard .shipRow { display:flex; align-items:center; gap:8px; margin-top:12px; padding-bottom:8px; border-bottom:3px solid var(--ink); }
+  .tCard .shipRow h3 { flex:1; margin:0; font-size:26px; letter-spacing:-0.04em; line-height:1; }
+  .tCard .arrow { width:34px; height:34px; padding:0; border-radius:50%; font-size:12px; }
+  .tCard .meta { font-size:12px; color:var(--muted); margin:8px 0 6px; min-height:2.6em; }
+  .tCard .sec { padding:9px 0 0; margin-top:9px; border-top:1px solid var(--rule); }
+  .tCard .sec .row { display:flex; justify-content:space-between; align-items:center; }
+  .tCard input[type=range] { width:100%; accent-color:#1E1E1C; margin:8px 0 0; }
+  .tFoot { position:absolute; left:clamp(24px, 5vw, 72px); right:clamp(24px, 4vw, 56px); bottom:26px; display:flex; justify-content:space-between; align-items:center; gap:16px; font-size:11px; }
+  .tFoot .load { display:flex; align-items:center; gap:12px; letter-spacing:0.08em; }
+  .tFoot .bar { width:160px; height:8px; border:1.5px solid var(--ink); border-radius:999px; overflow:hidden; }
+  .tFoot .bar i { display:block; height:100%; width:0; background:var(--ink); transition:width .4s ease; }
+  .tFoot a { color:var(--ink); }
+  body.ready .tFoot .bar { opacity:0.35; }
 
   #touch { position:fixed; right:16px; bottom:26px; display:none; gap:10px; }
   #touch button { width:64px; height:64px; border-radius:50%; border:2px solid var(--ink); background:rgba(236,234,229,0.88); font-family:'Anonymous Pro',monospace; font-weight:700; font-size:22px; color:var(--ink); touch-action:none; }
@@ -108,6 +152,7 @@
   @media (max-width:1250px) { #bar { left:16px; transform:none; } }
   @media (max-width:1000px) { #bar { flex-wrap:wrap; gap:10px 16px; max-width:calc(100% - 260px); } #bar .sep { display:none; } #bar .throttle .tele { width:230px; } }
   @media (max-width:820px) { .cards { grid-template-columns:1fr; } #select h2 { font-size:48px; } }
+  @media (max-width:900px) { .tCard { display:none; } .tFoot { flex-direction:column; align-items:flex-start; } }
   @media (pointer:coarse) {
     #touch { display:flex; }
     #mapWrap:not(.full) { top:66px; bottom:auto; width:130px; height:130px; }
@@ -123,7 +168,7 @@
   "3d-tiles-renderer/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.plugins.js"
 } }</script>
 </head>
-<body class="choosing">
+<body class="title">
 <canvas id="c"></canvas>
 
 <div id="brand"><div class="panel chip disp">meridian</div><button class="btn" id="menuBtn">MENU</button></div>
@@ -149,7 +194,7 @@
       <div class="small">drag to look around · scroll to zoom</div>
     </div>
   </div>
-  <div class="sec row"><button class="btn" id="aboutBtn">ABOUT</button><button class="btn" id="menuClose">CLOSE</button></div>
+  <div class="sec row"><button class="btn" id="aboutBtn">ABOUT</button><button class="btn" id="titleBtn">TITLE SCREEN</button><button class="btn" id="menuClose">CLOSE</button></div>
 </div>
 
 <div id="bar" class="panel">
@@ -184,11 +229,47 @@
   <button id="tR" aria-label="Rudder right">▶</button>
 </div>
 
-<div id="select" class="overlay show"><div class="wrap">
+<div id="title">
+  <div class="veil"></div>
+  <div class="fade"></div>
+  <div class="tLeft">
+    <h1 class="logo disp">meridian</h1>
+    <div class="tag">sailing on a 3D model of the real Earth</div>
+    <nav class="tMenu">
+      <button class="item primary wait" id="tSail"><span>set sail</span><small id="tSailNote">LOADING…</small></button>
+      <button class="item" id="tShips"><span>ships</span></button>
+      <button class="item" disabled><span>ports &amp; routes</span><small>SOON</small></button>
+      <button class="item" id="tAbout"><span>about</span></button>
+    </nav>
+  </div>
+  <aside class="tCard panel">
+    <div class="head"><span class="lbl">SHIP</span><span class="n" id="tNum">—</span></div>
+    <img id="tThumb" alt="">
+    <div class="shipRow">
+      <button class="btn arrow" id="tPrev" aria-label="Previous ship">◀</button>
+      <h3 class="disp" id="tName">loading…</h3>
+      <button class="btn arrow" id="tNext" aria-label="Next ship">▶</button>
+    </div>
+    <div class="meta" id="tMeta"></div>
+    <div id="tStats"></div>
+    <div class="sec"><div class="row"><span class="lbl">START</span><span class="small">Piraeus, Saronic Gulf</span></div></div>
+    <div class="sec">
+      <div class="row"><span class="lbl">SEA STATE</span><span class="small" id="tSeaLbl">MODERATE</span></div>
+      <input type="range" id="tSea" min="0" max="100" value="40" aria-label="Sea state">
+    </div>
+  </aside>
+  <div class="tFoot">
+    <div class="load disp"><div class="bar"><i id="tBar"></i></div><span id="tLoad">LOADING SHIPS…</span></div>
+    <div><kbd>ENTER</kbd> set sail · <kbd>◀</kbd><kbd>▶</kbd> ship · prototype 03 · <a href="https://github.com/nYxTaku/meridian" target="_blank" rel="noopener">source</a></div>
+  </div>
+</div>
+
+<div id="select" class="overlay"><div class="wrap">
   <h2 class="disp">choose a ship</h2>
   <div class="subhead disp">MERIDIAN — PROTOTYPE 03 — STARTING OFF PIRAEUS</div>
   <div class="cards" id="cards"></div>
   <div id="loading">LOADING SHIPS…</div>
+  <div style="text-align:center; margin-top:20px;"><button class="btn" id="selectBack">BACK — ESC</button></div>
 </div></div>
 
 <div id="about" class="overlay"><div class="box">
@@ -207,6 +288,6 @@
 <div id="attr"><a href="https://cesium.com/platform/cesium-ion/" target="_blank" rel="noopener">Powered by Cesium ion</a> · Imagery © Microsoft Bing · Map © OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors · Models: Muyaya Concept (CC BY 4.0)</div>
 <div id="err">This prototype needs WebGL, which this browser or device doesn’t provide.</div>
 
-<script type="module" src="p03/main.js?v=15"></script>
+<script type="module" src="p03/main.js?v=16"></script>
 </body>
 </html>

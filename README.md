@@ -16,6 +16,7 @@ Earlier versions: [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 - Land collision with a "land ahead" warning; floating origin re-centres the world every 3 km
 - Time speed ×1 / ×5 / ×20 / ×50
 - Minimap (north-up, ship arrow, sailed trail, position); M opens a full pannable map
+- Title screen: the world streams and the sea level is found behind it; SET SAIL unlocks when ready. Ship picker, sea state, about
 - Compact HUD: wordmark + menu (ship, sea state, controls, about) and one bottom instrument bar
 - Performance: coarser terrain detail, limited tile processing per frame, throttled terrain raycasts
 
@@ -46,7 +47,8 @@ Earlier versions: [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 
 | Key | Action |
 |---|---|
-| 1 / 2 / 3 | Pick a ship on the select screen |
+| 1 / 2 / 3, ◀ / ▶ | Pick a ship on the title screen |
+| Enter | Set sail |
 | W / S | Throttle up / down |
 | A / D | Rudder left / right |
 | C | Reset camera |
