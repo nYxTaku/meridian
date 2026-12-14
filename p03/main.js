@@ -812,7 +812,7 @@ function step() {
   if (wakeMesh.instanceColor) wakeMesh.instanceColor.needsUpdate = true;
 
   // camera: chase while playing, slow orbit on the select screen
-  if (!playing) cam.spin += dt * 0.12;
+  if (!playing && ready) cam.spin += dt * 0.12; // hold still while loading so the tiles can settle
   if (!cam.dragging && playing) { cam.idle += dt; if (cam.idle > 2.5 && Math.abs(ship.v) > 1) { cam.orbitYaw *= 1 - ease(0.8, dt); cam.orbitPitch *= 1 - ease(0.8, dt); } }
   const z = def ? cam.zoom * (playing ? 1 : 1.3) : 40, lookH = def ? Math.max(2, def.H * 0.35) : 2;
   const cYaw = ship.yaw + Math.PI + cam.orbitYaw + (playing ? 0 : cam.spin + 0.9);
