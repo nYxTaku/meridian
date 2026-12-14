@@ -404,13 +404,27 @@ function chooseShip(i) {
   cam.zoom = def.zoom; cam.orbitYaw = 0; cam.orbitPitch = 0;
   document.getElementById('shipName').textContent = def.name;
   document.getElementById('select').classList.remove('show'); document.body.classList.remove('choosing');
+  setMenu(false);
   playing = true; window.focus();
+  showHint();
+  if (map) map.resize();
 }
 function openSelect() { document.body.classList.add('choosing'); playing = false; input.left = input.right = false; document.getElementById('select').classList.add('show'); }
 document.getElementById('changeShip').addEventListener('click', openSelect);
 const about = document.getElementById('about');
 document.getElementById('aboutBtn').addEventListener('click', () => about.classList.add('show'));
 document.getElementById('aboutClose').addEventListener('click', () => about.classList.remove('show'));
+
+// ---------- menu + first-time hint ----------
+const menuEl = document.getElementById('menu'), hintEl = document.getElementById('hint');
+function setMenu(on) { menuEl.classList.toggle('show', on); document.getElementById('menuBtn').classList.toggle('on', on); }
+document.getElementById('menuBtn').addEventListener('click', () => setMenu(!menuEl.classList.contains('show')));
+document.getElementById('menuClose').addEventListener('click', () => setMenu(false));
+let hintShown = false;
+function showHint() {
+  if (hintShown) return; hintShown = true;
+  hintEl.classList.add('show'); setTimeout(() => hintEl.classList.remove('show'), 9000);
+}
 
 // ---------- camera control ----------
 const cam = { orbitYaw: 0, orbitPitch: 0, zoom: 40, dragging: false, lastX: 0, lastY: 0, idle: 0, spin: 0 };
@@ -449,6 +463,8 @@ window.addEventListener('keydown', e => {
   if (k === 'r') resetShip();
   if (k === 't') setTime(timeIdx + 1);
   if (k === 'f') perfEl.classList.toggle('show');
+  if (k === 'm') setMapFull(!mapFull);
+  if (k === 'escape') { if (mapFull) setMapFull(false); else if (about.classList.contains('show')) about.classList.remove('show'); else setMenu(!menuEl.classList.contains('show')); }
 });
 window.addEventListener('keyup', e => {
   const k = e.key.toLowerCase();
@@ -524,6 +540,93 @@ function checkSpawn() {
   }
   return true;
 }
+
+// ---------- map: round minimap that opens into a full chart ----------
+// OpenFreeMap vector tiles (OpenStreetMap data), recoloured in the game's palette.
+const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+const MAPC = { land: '#E7E2D6', sea: '#8FC3C4', park: '#CFD6B4', wood: '#C3CDA6', residential: '#DFD8C9', building: '#D6CEBD', road: '#D9CDB0', roadMajor: '#C9B78F', ink: '#1E1E1C', waterLabel: '#2F6E73', boundary: '#9A958A', trail: '#2FB892' };
+const mapWrap = document.getElementById('mapWrap'), mapPosEl = document.getElementById('mapPos');
+let map = null, mapReady = false, mapFull = false, mapFollow = true, shipMarker = null;
+let shipLL = [START.lon, START.lat];
+const trail = [];
+let trailDirty = false, trailTimer = 0;
+
+function restyleMap(style) {
+  style.layers = style.layers.filter(l => !l.id.includes('shield'));
+  for (const l of style.layers) {
+    const id = l.id, sl = l['source-layer'], p = (l.paint = l.paint || {});
+    if (l.type === 'background') p['background-color'] = MAPC.land;
+    else if (id === 'water') p['fill-color'] = MAPC.sea;
+    else if (id === 'park') p['fill-color'] = MAPC.park;
+    else if (id === 'landcover_wood') p['fill-color'] = MAPC.wood;
+    else if (id === 'landuse_residential') p['fill-color'] = MAPC.residential;
+    else if (id === 'building') p['fill-color'] = MAPC.building;
+    else if (id === 'waterway') p['line-color'] = MAPC.sea;
+    else if (sl === 'transportation' && l.type === 'line') p['line-color'] = /motorway|major/.test(id) ? MAPC.roadMajor : MAPC.road;
+    else if (sl === 'boundary') p['line-color'] = MAPC.boundary;
+    if (l.type === 'symbol' && l.layout && l.layout['text-field']) {
+      p['text-color'] = (sl === 'water_name' || sl === 'waterway') ? MAPC.waterLabel : MAPC.ink;
+      p['text-halo-color'] = 'rgba(236,234,229,0.9)';
+      p['text-halo-width'] = 1.2;
+    }
+  }
+  return style;
+}
+const trailData = () => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: trail.length > 1 ? trail : [shipLL, shipLL] }, properties: {} });
+
+async function initMap() {
+  if (!window.maplibregl) { mapWrap.style.display = 'none'; return; }
+  try {
+    const style = restyleMap(await fetch(MAP_STYLE_URL).then(r => r.json()));
+    map = new maplibregl.Map({ container: 'map', style, center: shipLL, zoom: 11.5, attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false });
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+    map.keyboard.disable(); map.touchZoomRotate.disableRotation();
+    setMapInteractive(false);
+    map.on('load', () => {
+      map.addSource('trail', { type: 'geojson', data: trailData() });
+      map.addLayer({ id: 'trail-casing', type: 'line', source: 'trail', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': MAPC.ink, 'line-width': 6, 'line-opacity': 0.2 } });
+      map.addLayer({ id: 'trail', type: 'line', source: 'trail', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': MAPC.trail, 'line-width': 3 } });
+      mapReady = true;
+    });
+    map.on('dragstart', () => { mapFollow = false; });
+    const el = document.createElement('div');
+    el.className = 'shipMarker';
+    el.innerHTML = '<svg viewBox="0 0 28 28" width="28" height="28" aria-label="Your ship"><path d="M14 2 L23 25 L14 19.5 L5 25 Z" fill="#1E1E1C" stroke="#7FE3CB" stroke-width="2" stroke-linejoin="round"/></svg>';
+    shipMarker = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(shipLL).addTo(map);
+  } catch (e) {
+    console.warn('Map could not load', e);
+    mapWrap.style.display = 'none';
+  }
+}
+function setMapInteractive(on) {
+  for (const k of ['dragPan', 'scrollZoom', 'boxZoom', 'doubleClickZoom', 'touchZoomRotate']) on ? map[k].enable() : map[k].disable();
+  if (on) map.touchZoomRotate.disableRotation();
+}
+function setMapFull(on) {
+  if (!map || mapWrap.style.display === 'none') return;
+  mapFull = on;
+  mapWrap.classList.toggle('full', on);
+  setMapInteractive(on);
+  if (on) setMenu(false);
+  mapFollow = true;
+  requestAnimationFrame(() => { map.resize(); map.jumpTo({ center: shipLL, zoom: on ? 10 : 11.5 }); });
+}
+mapWrap.addEventListener('click', () => { if (!mapFull) setMapFull(true); });
+document.getElementById('mapClose').addEventListener('click', e => { e.stopPropagation(); setMapFull(false); });
+document.getElementById('mapCenter').addEventListener('click', e => { e.stopPropagation(); mapFollow = true; map.easeTo({ center: shipLL, duration: 600 }); });
+
+function updateMap(lat, lon, headingDeg) {
+  if (!map) return;
+  shipLL = [lon, lat];
+  shipMarker.setLngLat(shipLL).setRotation(headingDeg);
+  if (mapFollow && !map.isMoving()) map.jumpTo({ center: shipLL });
+  // trail: add a point every ~25 m of travel
+  const last = trail[trail.length - 1];
+  const moved = !last ? Infinity : Math.hypot((lon - last[0]) * Math.cos(lat * DEG) * 111320, (lat - last[1]) * 110540);
+  if (moved > 25) { trail.push(shipLL); if (trail.length > 20000) trail.splice(0, 1000); trailDirty = true; }
+  if (trailDirty && mapReady) { trailDirty = false; map.getSource('trail').setData(trailData()); }
+}
+initMap();
 
 // ---------- loop ----------
 const spd = document.getElementById('spd'), hdg = document.getElementById('hdg'), rud = document.getElementById('rud'), posEl = document.getElementById('pos'), warnEl = document.getElementById('warn');
@@ -644,11 +747,13 @@ function step() {
   rud.style.left = (50 - ship.rudder * 45) + '%';
   warnEl.classList.toggle('show', landAhead && playing);
   hudTimer += dt;
-  if (hudTimer > 0.5 && tiles.root) {
+  if (hudTimer > 0.25 && tiles.root) {
     hudTimer = 0;
     const ll = latLonAt(ship.x, ship.z);
     const la = ll.lat / DEG, lo = ll.lon / DEG;
-    posEl.textContent = `${Math.abs(la).toFixed(3)}° ${la >= 0 ? 'N' : 'S'} ${Math.abs(lo).toFixed(3)}° ${lo >= 0 ? 'E' : 'W'}`;
+    const txt = `${Math.abs(la).toFixed(3)}° ${la >= 0 ? 'N' : 'S'} ${Math.abs(lo).toFixed(3)}° ${lo >= 0 ? 'E' : 'W'}`;
+    posEl.textContent = txt; mapPosEl.textContent = txt;
+    updateMap(la, lo, deg);
   }
 
   // performance read-out (F key): fps, worst frame and hitches over the last second
@@ -666,4 +771,4 @@ requestAnimationFrame(step);
 loadShips().catch(e => { document.getElementById('loading').textContent = 'COULD NOT LOAD THE SHIP MODELS. RELOAD TO TRY AGAIN.'; console.error(e); });
 
 // debug handle for inspecting the live page
-window.__meridian = { tiles, ship, camera, scene, renderer, THREE, terrainAt, surfaceAt, isLand, get seaHeight() { return seaHeight; }, get calibrated() { return calibrated; }, get terrainLoaded() { return terrainLoaded; }, get spawnChecked() { return spawnChecked; } };
+window.__meridian = { tiles, ship, camera, scene, renderer, THREE, get map() { return map; }, terrainAt, surfaceAt, isLand, get seaHeight() { return seaHeight; }, get calibrated() { return calibrated; }, get terrainLoaded() { return terrainLoaded; }, get spawnChecked() { return spawnChecked; } };
