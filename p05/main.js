@@ -827,7 +827,7 @@ async function initMap() {
   if (!window.maplibregl) { $('compass').style.display = 'none'; return; }
   try {
     const style = restyleMap(await fetch(MAP_STYLE_URL).then(r => r.json()));
-    map = new maplibregl.Map({ container: 'map', style, center: shipLL, zoom: 11.5, attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false });
+    map = new maplibregl.Map({ container: 'map', style, center: shipLL, zoom: 11.5, maxZoom: 16, minZoom: 5, attributionControl: false, fadeDuration: 0, dragRotate: false, pitchWithRotate: false });
     map.keyboard.disable(); map.touchZoomRotate.disableRotation();
     setMapInteractive(false);
     map.on('load', () => {
@@ -879,11 +879,15 @@ function updateChartFrame() {
   for (let lat = Math.ceil(b.getSouth() / st) * st; lat < b.getNorth(); lat += st) { const y = map.project([c.lng, lat]).y; if (y > 90 && y < H0 - 90) h += `<span class="lat" style="top:${y.toFixed(0)}px">${fmt(lat, 'N', 'S')}</span>`; }
   gratEl.innerHTML = h;
   const mpp = 40075016.686 * Math.cos(c.lat * DEG) / (512 * Math.pow(2, map.getZoom()));
-  const raw = mpp * 130 / 1852, nice = [0.5, 1, 2, 5, 10, 20, 50, 100].find(n => n >= raw * 0.7) || 100;
-  const w = nice * 1852 / mpp;
+  // pick the largest round distance whose bar fits in the title block (max 160 px)
+  const maxNM = mpp * 160 / 1852, STEPS = [0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100];
+  const nice = [...STEPS].reverse().find(n => n <= maxNM) || STEPS[0];
+  const w = Math.min(nice * 1852 / mpp, 160);
+  const nm = n => String(+n.toFixed(3));
   for (const i of $('chartScale').querySelectorAll('.bar i')) i.style.width = (w / 5).toFixed(1) + 'px';
-  $('scaleMid').style.left = (w / 2 - 3).toFixed(0) + 'px'; $('scaleMid').textContent = String(nice / 2);
-  $('scaleEnd').style.left = (w - 4).toFixed(0) + 'px'; $('scaleEnd').textContent = nice + ' NM';
+  $('chartScale').style.width = (w + 40).toFixed(0) + 'px';
+  $('scaleMid').style.left = (w / 2).toFixed(0) + 'px'; $('scaleMid').style.transform = 'translateX(-50%)'; $('scaleMid').textContent = nm(nice / 2);
+  $('scaleEnd').style.left = w.toFixed(0) + 'px'; $('scaleEnd').style.transform = 'translateX(-50%)'; $('scaleEnd').textContent = nm(nice) + ' NM';
 }
 
 function updateMap(lat, lon, headingDeg) {
