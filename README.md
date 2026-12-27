@@ -4,10 +4,21 @@ A browser-based sailing experience on a 3D model of the real Earth. Pick a real 
 
 Experience Design open brief project.
 
-**Live demo:** https://nyxtaku.github.io/meridian/ (prototype 05)
-Earlier versions: [prototype 04](https://nyxtaku.github.io/meridian/p04/) · [prototype 03](https://nyxtaku.github.io/meridian/p03/) · [prototype 02](https://nyxtaku.github.io/meridian/p02/)
+**Live demo:** https://nyxtaku.github.io/meridian/ (prototype 06)
+Earlier versions: [prototype 05](https://nyxtaku.github.io/meridian/p05/) · [prototype 04](https://nyxtaku.github.io/meridian/p04/) · [prototype 03](https://nyxtaku.github.io/meridian/p03/) · [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 
-## Prototype 05: chart and bridge UI (current)
+## Prototype 06: sky and day/night (current)
+
+- **Sun follows the clock:** real sun path for Piraeus (rises around 06:20, sets around 19:40) on the 30-minute day
+- **Sky:** colours blend smoothly from night to dawn, day, golden hour, sunset and blue hour, with a warm band on the horizon, the sun disc, and at night the moon and twinkling stars
+- **Light follows the sky:** sunlight and moonlight, sky light, fog, sea colour and reflections (sun glint by day, a moon path on the water at night)
+- **Night lights:** red/green side lights and white masthead/stern lights come on after dusk (L or the lights button overrides)
+- **Night UI:** HUD and paper panels fade to their night colours at dusk and back at dawn; the chart dims
+- **Time-of-day picker** (title and menu) now changes the scene: dawn, noon, dusk, night, or the live time in Piraeus
+
+## Previous versions
+
+### Prototype 05: chart and bridge UI
 
 - **Two styles:** paper nautical chart for the title, ship select, About and the full map; dark brass instruments for the HUD while sailing. Designed in Figma first (Final UI page)
 - **Title:** chart title block with the menu, ship card with **time of day** (dawn, noon, dusk, night, live Piraeus time) and **weather** (auto, clear, cloudy, rain, storm), loading shown as a course line out of Piraeus
@@ -21,9 +32,6 @@ Earlier versions: [prototype 04](https://nyxtaku.github.io/meridian/p04/) · [pr
 - **Time speeds:** ×1 / ×5 / ×10, with ×5 as default. The wake keeps its spacing at every speed
 - **Clock and weather (first part):** a 30-minute day runs and the sea follows the chosen weather. The sky, light and rain come in the next prototype; night colours for the UI are ready
 - **Credits:** Cesium ion logo, Bing and OpenStreetMap credits always visible, kept small
-
-## Previous versions
-
 
 ### Prototype 04: title screen and map
 
@@ -98,7 +106,7 @@ npx serve .
 - [3DTilesRendererJS](https://github.com/NASA-AMMOS/3DTilesRendererJS) with Cesium ion (terrain + imagery)
 - [MapLibre GL JS](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org) vector tiles (map)
 
-Next (prototype 06): sky, day/night and weather; then pick a start port and destination on the map, real sea routes with searoute-ts and the World Port Index, autopilot.
+Next (prototype 07): clouds and weather; then pick a start port and destination on the map, real sea routes with searoute-ts and the World Port Index, autopilot.
 
 ## Credits
 
