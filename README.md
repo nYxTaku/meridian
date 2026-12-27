@@ -4,18 +4,34 @@ A browser-based sailing experience on a 3D model of the real Earth. Pick a real 
 
 Experience Design open brief project.
 
-**Live demo:** https://nyxtaku.github.io/meridian/ (prototype 04)
-Earlier versions: [prototype 03](https://nyxtaku.github.io/meridian/p03/) · [prototype 02](https://nyxtaku.github.io/meridian/p02/)
+**Live demo:** https://nyxtaku.github.io/meridian/ (prototype 05)
+Earlier versions: [prototype 04](https://nyxtaku.github.io/meridian/p04/) · [prototype 03](https://nyxtaku.github.io/meridian/p03/) · [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 
-## Prototype 04: title screen and map (current)
+## Prototype 05: chart and bridge UI (current)
+
+- **Two styles:** paper nautical chart for the title, ship select, About and the full map; dark brass instruments for the HUD while sailing. Designed in Figma first (Final UI page)
+- **Title:** chart title block with the menu, ship card with **time of day** (dawn, noon, dusk, night, live Piraeus time) and **weather** (auto, clear, cloudy, rain, storm), loading shown as a course line out of Piraeus
+- **HUD:**
+  - clock banner with a heading plaque, weather and wind
+  - throttle lever with five notches and a ship's wheel that turns with the rudder (both draggable on touch)
+  - speed plate with a time badge
+  - compass-card minimap with quick buttons: horn, lights, camera, chart, autopilot (with ports & routes)
+  - magenta land-ahead warning
+- **Chart:** map restyled as a nautical chart: shore contour lines, grid every 10′, striped latitude/longitude border with labels, a scale bar that follows the zoom, title block
+- **Time speeds:** ×1 / ×5 / ×10, with ×5 as default. The wake keeps its spacing at every speed
+- **Clock and weather (first part):** a 30-minute day runs and the sea follows the chosen weather. The sky, light and rain come in the next prototype; night colours for the UI are ready
+- **Credits:** Cesium ion logo, Bing and OpenStreetMap credits always visible, kept small
+
+## Previous versions
+
+
+### Prototype 04: title screen and map
 
 - **Title screen** instead of loading straight into the ship select: wordmark, tilted menu (set sail, ships, ports & routes — coming soon, about), and a ship card with prev/next, stats, start port and sea state
 - **Loads in the background:** terrain, sea level and coastline stream behind a veil with a progress bar; the camera holds still until the world has settled, then orbits the ship. SET SAIL unlocks when ready (or starts on its own if clicked early; unlocks after 45 s at the latest)
 - **Map:** round north-up minimap (ship arrow, sailed trail, position); M or a click opens a full, pannable map with "centre on ship". MapLibre GL with OpenFreeMap vector tiles, recoloured to the game palette
 - **Decluttered HUD:** the old left panel is split into a wordmark + MENU (ship, sea state, controls, about, back to title) and one bottom instrument bar (speed, heading with rudder, throttle, time speed). The controls list becomes a short hint after setting sail
 - **UI in Figma:** colours, type styles, components and all screens so far documented in the project's Figma file
-
-## Previous versions
 
 ### Prototype 03: real world
 
@@ -61,11 +77,12 @@ Earlier versions: [prototype 03](https://nyxtaku.github.io/meridian/p03/) · [pr
 | A / D | Rudder left / right |
 | C | Reset camera |
 | R | Reset ship |
-| T | Time speed ×1 / ×5 / ×20 / ×50 |
-| M | Open / close the full map |
+| T | Time speed ×1 / ×5 / ×10 (default ×5) |
+| M | Open / close the chart |
+| H / L | Horn / lights |
 | Esc | Close map, or open / close the menu |
 
-On touch devices, on-screen buttons replace the keys.
+On touch devices, drag the throttle lever and the ship's wheel.
 
 ## Run locally
 
@@ -81,7 +98,7 @@ npx serve .
 - [3DTilesRendererJS](https://github.com/NASA-AMMOS/3DTilesRendererJS) with Cesium ion (terrain + imagery)
 - [MapLibre GL JS](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org) vector tiles (map)
 
-Next (prototype 05): pick a start port and destination on the map, real sea routes with searoute-ts and the World Port Index, autopilot.
+Next (prototype 06): sky, day/night and weather; then pick a start port and destination on the map, real sea routes with searoute-ts and the World Port Index, autopilot.
 
 ## Credits
 

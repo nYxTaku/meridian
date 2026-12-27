@@ -83,7 +83,7 @@
   .scalebar .bar { display:flex; }
   .scalebar .bar i { width:26px; height:5px; border:.8px solid var(--ink); }
   .scalebar .bar i:nth-child(odd) { background:var(--ink); }
-  .scalebar span { position:absolute; top:9px; font-size:9px; color:var(--soft); letter-spacing:.1em; }
+  .scalebar span { position:absolute; top:9px; font-size:9px; color:var(--soft); letter-spacing:.1em; white-space:nowrap; }
 
   .shipcard { position:absolute; right:72px; top:50%; transform:translateY(-52%); width:344px; padding:22px; display:flex; flex-direction:column; gap:10px; }
   .shipcard .head { display:flex; justify-content:space-between; }
@@ -423,6 +423,6 @@
 </div></div>
 
 <div id="err">This prototype needs WebGL, which this browser or device doesn’t provide.</div>
-<script type="module" src="main.js?v=20"></script>
+<script type="module" src="main.js?v=21"></script>
 </body>
 </html>

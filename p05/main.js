@@ -482,6 +482,7 @@ function updateTitle(dt) {
   titleTimer += dt; if (titleTimer < 0.2) return; titleTimer = 0;
   let target, txt;
   if (terrainError) { target = 1; txt = 'TERRAIN COULD NOT LOAD — OPEN SEA ONLY'; }
+  else if (ready) { target = 1; txt = 'READY · PRESS ENTER TO SET SAIL'; }
   else if (!def) { target = 0.05; txt = 'LOADING SHIPS…'; }
   else if (!terrainLoaded) { target = 0.15; txt = 'LOADING TERRAIN…'; }
   else if (!calibrated) {
