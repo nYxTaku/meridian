@@ -1028,8 +1028,9 @@ function updateSky() {
   skyState.amb = a[9] + (b[9] - a[9]) * f;
   // clouds take their colour from the sun (or moon) and the sky before the overcast greys it
   const cu = cloudMat.uniforms, kn = keyClear / 2.2;
-  cu.uLit.value.copy(C.sunCol).multiplyScalar(Math.min(1, 0.12 + 0.95 * kn)).lerp(C.zenith, 0.18);
-  cu.uShade.value.lerpColors(C.horizon, C.zenith, 0.5).multiplyScalar(0.72);
+  const glow = smoothstep(12, 3, eld) * smoothstep(-5, 0, eld); // sunrise and sunset: bright edges, deeper shadow sides
+  cu.uLit.value.copy(C.sunCol).multiplyScalar(Math.min(1.25, 0.12 + 0.95 * kn + 0.7 * glow)).lerp(C.zenith, 0.18 * (1 - glow));
+  cu.uShade.value.lerpColors(C.horizon, C.zenith, 0.5 + 0.2 * glow).multiplyScalar(0.72 - 0.22 * glow);
   // weather: overcast greys the sky, dims the light, darkens the sea and closes in the fog
   const d = wxMix.dark, fl = flash.f;
   if (d > 0.001) {
