@@ -4,10 +4,25 @@ A browser-based sailing experience on a 3D model of the real Earth. Pick a real 
 
 Experience Design open brief project.
 
-**Live demo:** https://nyxtaku.github.io/meridian/ (prototype 06)
-Earlier versions: [prototype 05](https://nyxtaku.github.io/meridian/p05/) · [prototype 04](https://nyxtaku.github.io/meridian/p04/) · [prototype 03](https://nyxtaku.github.io/meridian/p03/) · [prototype 02](https://nyxtaku.github.io/meridian/p02/)
+**Live demo:** https://nyxtaku.github.io/meridian/ (prototype 07)
+Earlier versions: [prototype 06](https://nyxtaku.github.io/meridian/p06/) · [prototype 05](https://nyxtaku.github.io/meridian/p05/) · [prototype 04](https://nyxtaku.github.io/meridian/p04/) · [prototype 03](https://nyxtaku.github.io/meridian/p03/) · [prototype 02](https://nyxtaku.github.io/meridian/p02/)
 
-## Prototype 06: sky and day/night (current)
+## Prototype 07: clouds and weather (current)
+
+- **Weather that changes as you sail:** clear, cloudy, rain and storm. On **Auto** it moves one step at a time (never straight from clear to storm), each stage lasting 10–15 minutes; pick a preset on the title screen or in the menu to hold it
+- **Gradual changes:** sea, sky, light, clouds and rain all blend into the next stage over about a minute
+- **Clouds:** a cloud layer that thickens from high wisps to low storm cloud, drifts with the wind, and takes its colour from the sun or moon, so sunsets and moonlit nights look different in every weather
+- **Overcast light:** the sky greys, sunlight dims, the sea turns grey-green and reflects less, and the fog closes in (about 3–5 km visibility in a storm)
+- **Waves follow the wind:** height, extra chop, foam and wind direction change with the weather; waves running downwind grow stronger
+- **Rain:** streaks that fall with the wind around the camera, denser and more slanted in a storm
+- **Lightning** at the storm peak: a flicker that lights the clouds and sea, and a bolt in the distance
+- **HUD:** the banner shows the weather and Beaufort force (its rim turns magenta in a gale); a short notice appears about 3 minutes before Auto changes the weather, and a gale warning when a storm arrives. Navigation lights also come on in rain and storms
+- **Performance:** clouds are one shader layer (one draw call); rain is drawn on the GPU, only near the camera. Quality steps between Low, Medium and High on its own if frames slow down (shown in the F read-out); in thick weather the far terrain loads at lower detail because it is fogged anyway
+- **Designed in Figma first:** see the page *v4 · P07 Weather (concept)*
+
+## Previous versions
+
+### Prototype 06: sky and day/night
 
 - **Sun follows the clock:** real sun path for Piraeus (rises around 06:20, sets around 19:40) on the 30-minute day
 - **Sky:** colours blend smoothly from night to dawn, day, golden hour, sunset and blue hour, with a warm band on the horizon, the sun disc, and at night the moon and twinkling stars
@@ -15,8 +30,6 @@ Earlier versions: [prototype 05](https://nyxtaku.github.io/meridian/p05/) · [pr
 - **Night lights:** red/green side lights and white masthead/stern lights come on after dusk (L or the lights button overrides)
 - **Night UI:** HUD and paper panels fade to their night colours at dusk and back at dawn; the chart dims
 - **Time-of-day picker** (title and menu) now changes the scene: dawn, noon, dusk, night, or the live time in Piraeus
-
-## Previous versions
 
 ### Prototype 05: chart and bridge UI
 
@@ -88,7 +101,10 @@ Earlier versions: [prototype 05](https://nyxtaku.github.io/meridian/p05/) · [pr
 | T | Time speed ×1 / ×5 / ×10 (default ×5) |
 | M | Open / close the chart |
 | H / L | Horn / lights |
+| F | Performance read-out (frame rate, draw calls, quality tier) |
 | Esc | Close map, or open / close the menu |
+
+Weather and time of day are set on the title screen's ship card or in the menu (Auto, Clear, Cloudy, Rain, Storm).
 
 On touch devices, drag the throttle lever and the ship's wheel.
 

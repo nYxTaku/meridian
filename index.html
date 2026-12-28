@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meridian — Prototype 06: Sky and Day/Night</title>
+<title>Meridian — Prototype 07: Clouds and Weather</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Cormorant+SC:wght@500;600&family=Newsreader:wght@500&family=Intel+One+Mono:wght@400;500&display=swap">
@@ -155,6 +155,14 @@
   #hint.show { opacity:1; }
   #warn { position:fixed; left:50%; top:110px; transform:translateX(-50%); display:none; align-items:center; gap:14px; padding:10px 20px; border:1.5px solid var(--mag); }
   #warn.show { display:flex; }
+  #notice { position:fixed; left:50%; top:110px; transform:translate(-50%, -6px); display:flex; align-items:center; gap:12px; padding:9px 20px 9px 16px; border-radius:23px; border-color:var(--brass); white-space:nowrap; opacity:0; transition:opacity .6s ease, transform .6s ease, top .4s ease; pointer-events:none; }
+  #notice.show { opacity:1; transform:translate(-50%, 0); }
+  #notice svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  #notice .lab { color:var(--brass); }
+  #notice .msg { font-family:'Intel One Mono',monospace; font-size:12px; }
+  #notice.warn { border-color:var(--mag); } #notice.warn .lab { color:var(--mag); }
+  #hint.show ~ #notice { top:158px; } #warn.show ~ #notice { top:176px; }
+  #banner.gale .wing { border-color:var(--mag); transition:border-color 1.4s ease; }
   #warn::after { border-color:var(--mag); opacity:.5; }
   #warn .t { font-family:'Cormorant SC',serif; font-weight:600; font-size:20px; letter-spacing:.22em; color:var(--mag); line-height:1.1; }
   #status { position:fixed; right:24px; top:24px; padding:8px 14px; display:flex; align-items:center; gap:10px; }
@@ -313,6 +321,7 @@
   <div id="hint" class="plate"><kbd>W</kbd><kbd>S</kbd>&nbsp;throttle&nbsp; · &nbsp;<kbd>A</kbd><kbd>D</kbd>&nbsp;steer&nbsp; · &nbsp;<kbd>T</kbd>&nbsp;time&nbsp; · &nbsp;<kbd>M</kbd>&nbsp;map&nbsp; · &nbsp;<kbd>ESC</kbd>&nbsp;menu</div>
   <div id="warn" class="plate neat" role="alert"><svg width="32" height="32" style="color:var(--mag)"><use href="#i-hazard"/></svg><div><div class="t">Land ahead</div><div class="lbl soft">Reverse or turn</div></div></div>
   <div id="status" class="plate lbl"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--brass)" stroke-width="1.2" stroke-dasharray="2 2.2"/><path d="M8 1 9.6 8 8 6.8 6.4 8Z" fill="var(--ink)"/></svg><span id="statusTxt">LOADING TERRAIN…</span></div>
+  <div id="notice" class="plate" role="status"><svg><use href="#i-cloud"/></svg><span class="lab lbl">WEATHER</span><span class="msg"></span></div>
   <div id="perf" class="plate"></div>
 
   <div id="lever" class="plate" aria-label="Throttle">
@@ -374,7 +383,7 @@
 <div id="title" class="paper">
   <div class="veil"></div>
   <div class="cartouche plate neat">
-    <div class="micro brass">Prototype 06 · Experience Design</div>
+    <div class="micro brass">Prototype 07 · Experience Design</div>
     <h1 class="logo serif-i">Meridian</h1>
     <div class="sub serif-i soft">a voyage on the real Earth</div>
     <div class="orn"><i></i></div>
@@ -421,7 +430,7 @@
 <div id="about" class="overlay paper"><div class="box plate neat">
   <span class="micro brass">About</span>
   <h2 class="serif">Meridian</h2>
-  <p class="lead">A browser-based sailing experience on a 3D model of the real Earth. Prototype 06 adds a sky that follows a 30-minute day, with sunsets, stars and night lights, on top of real terrain and coastlines, starting off Piraeus in the Saronic Gulf.</p>
+  <p class="lead">A browser-based sailing experience on a 3D model of the real Earth. Prototype 07 adds weather that changes as you sail, from clear skies to cloud, rain and storms, over a sky that follows a 30-minute day, on top of real terrain and coastlines, starting off Piraeus in the Saronic Gulf.</p>
   <div class="orn"><i></i></div>
   <p><b>3D MODELS</b>&nbsp; “Full Low Poly Sea &amp; Ships Pack” (<a href="https://skfb.ly/pIT9V" target="_blank" rel="noopener">skfb.ly/pIT9V</a>) by Muyaya Concept, licensed under <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Scaled for use here.</p>
   <p><b>TERRAIN</b>&nbsp; Cesium World Terrain and Bing Maps aerial imagery, streamed via <a href="https://cesium.com/platform/cesium-ion/" target="_blank" rel="noopener">Cesium ion</a>. Imagery © Microsoft. Colours simplified.</p>
@@ -431,6 +440,6 @@
 </div></div>
 
 <div id="err">This prototype needs WebGL, which this browser or device doesn’t provide.</div>
-<script type="module" src="p06/main.js?v=24"></script>
+<script type="module" src="p07/main.js?v=25"></script>
 </body>
 </html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian — Prototype 07: Clouds and Weather</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Cormorant+SC:wght@500;600&family=Newsreader:wght@500&family=Intel+One+Mono:wght@400;500&display=swap">
+<style>
+  /* ---------- themes: paper (title, menus, chart) and glass (HUD while sailing) ---------- */
+  .paper { --bg:#EEE5CF; --panel:rgba(238,229,207,.94); --deep:#E2D5B5; --ink:#1D2A38; --ink40:rgba(29,42,56,.4); --soft:#55636F; --rule:#B9AD90; --brass:#A8823F; --mint:#7FE3CB; --red:#A8432F; --mag:#B0307E; }
+  .glass { --bg:#121D27; --panel:rgba(15,25,35,.72); --deep:#1A2733; --ink:#EFE6D0; --ink40:rgba(239,230,208,.35); --soft:#A3ACAE; --rule:#3B4A55; --brass:#C9A25A; --mint:#7FE3CB; --red:#E0634D; --mag:#D35DA6; }
+  body.night .paper { --bg:#3B3324; --panel:rgba(59,51,36,.92); --deep:#2E2719; --ink:#F2E6C8; --ink40:rgba(242,230,200,.35); --soft:#B8A986; --rule:#5E5139; --brass:#CFA65E; --mint:#6FD3BB; --red:#E0705A; --mag:#D872B4; }
+  body.night .glass { --bg:#101C26; --panel:rgba(14,24,34,.8); --deep:#172631; --ink:#C7D1D3; --ink40:rgba(199,209,211,.3); --soft:#7D8C93; --rule:#2C3C47; --brass:#9C7A3E; --mint:#5FC7AE; --red:#D0533F; --mag:#C2569C; }
+
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#9fb7c4; font-family:'Intel One Mono','Courier New',monospace; }
+  canvas#c { display:block; width:100%; height:100%; touch-action:none; }
+  button { font:inherit; color:inherit; }
+  .serif { font-family:'Cormorant Garamond',Georgia,serif; font-weight:500; }
+  .serif-i { font-family:'Cormorant Garamond',Georgia,serif; font-weight:500; font-style:italic; }
+  .sc { font-family:'Cormorant SC','Cormorant Garamond',serif; font-weight:500; letter-spacing:.18em; }
+  .num { font-family:'Newsreader',Georgia,serif; font-weight:500; }
+  .lbl { font-family:'Intel One Mono',monospace; font-weight:500; font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
+  .micro { font-family:'Intel One Mono',monospace; font-size:9px; letter-spacing:.1em; text-transform:uppercase; }
+  .soft { color:var(--soft); }
+  .brass { color:var(--brass); }
+  .ink { color:var(--ink); }
+
+  /* plates: grain over the panel colour, hairline, inner neatline */
+  .plate { position:relative; color:var(--ink); background:url(../assets/ui/paper-grain.png) repeat, var(--panel); background-size:256px auto, auto; border:1px solid var(--ink); }
+  .plate.neat::after { content:''; position:absolute; inset:4px; border:1px solid var(--ink40); border-radius:inherit; pointer-events:none; }
+  .glass .plate { backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  .rule { height:1px; background:var(--rule); }
+  .orn { display:flex; align-items:center; gap:8px; }
+  .orn::before, .orn::after { content:''; flex:1; height:1px; background:var(--brass); }
+  .orn i { width:6px; height:6px; background:var(--brass); transform:rotate(45deg); }
+
+  .btn { cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 18px; border-radius:2px; border:1px solid var(--ink); background:transparent; color:var(--ink); font-family:'Intel One Mono',monospace; font-weight:500; font-size:10px; letter-spacing:.16em; text-transform:uppercase; }
+  .btn:hover { background:var(--deep); }
+  .btn.primary { background:var(--ink); color:var(--bg); }
+  .btn.primary:hover { background:var(--brass); border-color:var(--brass); color:var(--bg); }
+  .btn.ghost { border-color:transparent; color:var(--brass); padding:10px 4px; }
+  .btn.ghost:hover { background:none; color:var(--ink); text-decoration:underline; }
+  .btn:focus-visible, .seg button:focus-visible, .mi:focus-visible { outline:2px solid var(--mint); outline-offset:2px; }
+  kbd { display:inline-block; min-width:20px; padding:1px 6px; text-align:center; font-family:'Intel One Mono',monospace; font-weight:500; font-size:10px; letter-spacing:.08em; color:var(--ink); border:1px solid var(--soft); border-bottom-width:2px; border-radius:2px; background:var(--bg); }
+  .seg { display:flex; border:1px solid var(--ink); }
+  .seg button { flex:1; cursor:pointer; padding:5px 4px; border:none; border-left:1px solid var(--ink40); background:transparent; color:var(--ink); font-family:'Intel One Mono',monospace; font-size:9px; letter-spacing:.1em; }
+  .seg button:first-child { border-left:none; }
+  .seg button.on { background:var(--ink); color:var(--bg); }
+  .seg button:not(.on):hover { background:var(--deep); }
+  .ticks { display:inline-flex; gap:3px; }
+  .ticks i { width:6px; height:14px; border-radius:1px; border:1px solid var(--rule); }
+  .ticks i.on { background:var(--ink); border-color:var(--ink); }
+  .stat { display:flex; justify-content:space-between; align-items:center; padding:3px 0; }
+
+  /* ---------- title (paper) ---------- */
+  #title { position:fixed; inset:0; display:none; z-index:10; }
+  body.title #title { display:block; }
+  #title .veil { position:absolute; inset:0; background:url(../assets/ui/paper-grain.png), rgba(238,229,207,.9); background-size:256px; transition:opacity 1.6s ease; pointer-events:none; }
+  body.ready #title .veil { opacity:0; }
+  .cartouche { position:absolute; left:72px; top:50%; transform:translateY(-52%); width:540px; padding:44px 48px; }
+  .cartouche .logo { margin:0; font-size:132px; line-height:.85; letter-spacing:-.02em; }
+  .cartouche .sub { font-size:22px; margin-top:2px; }
+  .cartouche .orn { margin:22px 0 14px; }
+  .cartouche .pos { display:flex; gap:14px; align-items:center; font-size:13px; letter-spacing:.04em; }
+  .menuList { margin:30px 0 34px; display:flex; flex-direction:column; gap:4px; }
+  .mi { cursor:pointer; display:inline-flex; align-items:center; gap:16px; background:none; border:none; padding:6px 0; text-align:left; color:var(--ink); align-self:flex-start; }
+  .mi .label { position:relative; font-family:'Cormorant Garamond',Georgia,serif; font-style:italic; font-weight:500; font-size:44px; line-height:1; padding-bottom:4px; }
+  .mi .label::after { content:''; position:absolute; left:0; bottom:-2px; height:1px; width:100%; background:var(--ink); transform:scaleX(0); transform-origin:left; transition:transform .18s ease; }
+  .mi:hover .label::after { transform:scaleX(1); }
+  .mi.primary .label::after { height:3px; background:var(--mint); transform:scaleX(var(--p,1)); transition:transform .4s ease; }
+  .mi.primary.wait .label { opacity:.5; }
+  .mi .arrow { font-family:'Cormorant Garamond',serif; font-size:40px; line-height:1; }
+  .mi.wait .arrow { display:none; }
+  .mi .note { font-size:9px; letter-spacing:.1em; color:var(--soft); }
+  .mi:disabled { cursor:default; }
+  .mi:disabled .label { opacity:.38; }
+  .mi:disabled .label::after { display:none; }
+  .cartouche .foot { display:flex; justify-content:space-between; align-items:flex-end; }
+  .scalebar { position:relative; width:170px; height:24px; }
+  .scalebar .bar { display:flex; }
+  .scalebar .bar i { width:26px; height:5px; border:.8px solid var(--ink); }
+  .scalebar .bar i:nth-child(odd) { background:var(--ink); }
+  .scalebar span { position:absolute; top:9px; font-size:9px; color:var(--soft); letter-spacing:.1em; white-space:nowrap; }
+
+  .shipcard { position:absolute; right:72px; top:50%; transform:translateY(-52%); width:344px; padding:22px; display:flex; flex-direction:column; gap:10px; }
+  .shipcard .head { display:flex; justify-content:space-between; }
+  .figure { width:100%; aspect-ratio:300/186; background:url(../assets/ui/paper-grain.png), var(--deep); background-size:256px; border:1px solid var(--ink40); display:flex; align-items:center; justify-content:center; }
+  .figure img { width:100%; height:100%; object-fit:contain; }
+  .namerow { display:flex; align-items:center; gap:10px; }
+  .namerow h3 { flex:1; margin:0; text-align:center; font-family:'Cormorant Garamond',serif; font-weight:600; font-size:30px; line-height:1.1; }
+  .round { cursor:pointer; width:32px; height:32px; border-radius:50%; border:1px solid var(--ink); background:transparent; color:var(--ink); font-family:'Cormorant Garamond',serif; font-size:24px; line-height:1; padding:0 0 3px; }
+  .round:hover { background:var(--deep); }
+  .shipcard .spec { font-size:12px; color:var(--soft); }
+  .shipcard .blurb { font-size:18px; line-height:1.35; }
+  .sec { border-top:1px solid var(--rule); padding-top:10px; display:flex; flex-direction:column; gap:6px; }
+  .sec .row { display:flex; justify-content:space-between; align-items:center; }
+  .anchor { width:16px; height:16px; color:var(--mag); }
+
+  .loader { position:absolute; left:72px; right:72px; bottom:28px; display:flex; align-items:center; gap:16px; padding:10px 18px; }
+  .loader .from { display:flex; align-items:center; gap:6px; font-size:14px; }
+  .course { position:relative; flex:1; height:28px; }
+  .course .dash { position:absolute; left:0; right:0; top:14px; border-top:1px dashed var(--ink40); }
+  .course .prog { position:absolute; left:0; top:13px; height:2px; width:0; background:var(--ink); transition:width .4s ease; }
+  .course .boat { position:absolute; top:4px; width:20px; height:20px; margin-left:-10px; left:0; transform:rotate(90deg); transition:left .4s ease; }
+
+  /* overlays (paper) */
+  .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:url(../assets/ui/paper-grain.png), rgba(238,229,207,.84); background-size:256px; z-index:30; padding:24px; overflow:auto; }
+  .overlay.show { display:flex; }
+  #select .wrap { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  #select h2 { margin:0; font-size:64px; line-height:1; }
+  .plates { display:flex; gap:28px; margin:18px 0 10px; align-items:flex-start; }
+  .plates .shipcard { position:static; transform:none; }
+  .plates .shipcard:hover { box-shadow:0 12px 28px rgba(29,42,56,.18); }
+  #about .box { width:620px; max-width:100%; padding:44px 52px; display:flex; flex-direction:column; gap:14px; }
+  #about h2 { margin:0; font-size:64px; line-height:1; }
+  #about p { margin:0; font-size:12px; line-height:1.55; color:var(--soft); }
+  #about p b { color:var(--ink); font-weight:500; }
+  #about p.lead { font-family:'Cormorant Garamond',serif; font-weight:500; font-size:18px; line-height:1.4; color:var(--ink); }
+  #about a { color:inherit; }
+
+  /* ---------- HUD (glass) ---------- */
+  #hud { position:fixed; inset:0; pointer-events:none; z-index:5; }
+  body.title #hud, body.choosing #hud { display:none; }
+  #hud > * { pointer-events:auto; }
+  #brand { position:fixed; left:24px; top:24px; display:flex; gap:8px; align-items:center; }
+  #brand .chip { padding:4px 14px; font-size:28px; line-height:1.1; }
+  #menuBtn { background:url(../assets/ui/paper-grain.png), var(--panel); background-size:256px; padding:11px 14px; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  #menuBtn.on { background:var(--ink); color:var(--bg); }
+  .burger { display:inline-flex; flex-direction:column; gap:3px; }
+  .burger::before, .burger::after, .burger b { content:''; display:block; width:14px; height:1.5px; background:currentColor; }
+
+  #banner { position:fixed; top:16px; left:50%; transform:translateX(-50%); width:720px; height:78px; }
+  #banner .wing { position:absolute; left:0; right:0; top:16px; height:46px; border-radius:23px; display:flex; align-items:center; justify-content:space-between; padding:0 22px 0 26px; }
+  #banner .clock, #banner .wx { display:flex; align-items:center; gap:10px; }
+  #banner .clock .num { font-size:24px; }
+  #banner .wx .serif-i { font-size:20px; }
+  #banner svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  #windArrow { transition:transform .6s ease; }
+  #banner .plaque { position:absolute; left:260px; top:0; width:200px; height:78px; border-radius:10px; border:1.5px solid var(--brass); overflow:hidden; }
+  #banner .plaque::after { content:''; position:absolute; inset:4px; border:1px solid var(--ink40); border-radius:7px; pointer-events:none; }
+  .tape { position:absolute; left:0; right:0; top:0; height:30px; overflow:hidden; -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent); mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent); }
+  #tapeStrip { position:absolute; left:0; top:0; height:30px; will-change:transform; }
+  #tapeStrip i { position:absolute; top:8px; width:1px; height:4px; background:var(--ink); opacity:.5; }
+  #tapeStrip i.big { height:8px; opacity:.9; }
+  #tapeStrip span { position:absolute; top:17px; font-family:'Cormorant SC',serif; font-size:11px; letter-spacing:.08em; color:var(--soft); transform:translateX(-50%); }
+  #tapeStrip span.n { color:var(--red); }
+  .plaque .caret { position:absolute; left:95px; top:4px; width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:7px solid var(--brass); }
+  .plaque .readout { position:absolute; left:0; right:0; top:34px; text-align:center; }
+  .plaque .readout .num { font-size:24px; }
+
+  #hint { position:fixed; left:50%; top:110px; transform:translateX(-50%); padding:8px 16px; font-size:12px; white-space:nowrap; display:flex; align-items:center; gap:5px; opacity:0; transition:opacity .6s ease; pointer-events:none; }
+  #hint.show { opacity:1; }
+  #warn { position:fixed; left:50%; top:110px; transform:translateX(-50%); display:none; align-items:center; gap:14px; padding:10px 20px; border:1.5px solid var(--mag); }
+  #warn.show { display:flex; }
+  #notice { position:fixed; left:50%; top:110px; transform:translate(-50%, -6px); display:flex; align-items:center; gap:12px; padding:9px 20px 9px 16px; border-radius:23px; border-color:var(--brass); white-space:nowrap; opacity:0; transition:opacity .6s ease, transform .6s ease, top .4s ease; pointer-events:none; }
+  #notice.show { opacity:1; transform:translate(-50%, 0); }
+  #notice svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  #notice .lab { color:var(--brass); }
+  #notice .msg { font-family:'Intel One Mono',monospace; font-size:12px; }
+  #notice.warn { border-color:var(--mag); } #notice.warn .lab { color:var(--mag); }
+  #hint.show ~ #notice { top:158px; } #warn.show ~ #notice { top:176px; }
+  #banner.gale .wing { border-color:var(--mag); transition:border-color 1.4s ease; }
+  #warn::after { border-color:var(--mag); opacity:.5; }
+  #warn .t { font-family:'Cormorant SC',serif; font-weight:600; font-size:20px; letter-spacing:.22em; color:var(--mag); line-height:1.1; }
+  #status { position:fixed; right:24px; top:24px; padding:8px 14px; display:flex; align-items:center; gap:10px; }
+  #status.hide { display:none; }
+  #perf { position:fixed; right:24px; top:68px; display:none; padding:6px 10px; font-size:10px; letter-spacing:.06em; }
+  #perf.show { display:block; }
+
+  #lever { position:fixed; left:24px; bottom:340px; width:132px; height:268px; border-radius:10px; user-select:none; touch-action:none; }
+  #lever .t { position:absolute; left:14px; top:12px; }
+  #lever .track { position:absolute; left:30px; top:34px; width:14px; height:212px; border-radius:7px; background:var(--deep); border:1px solid var(--ink40); cursor:pointer; }
+  #lever .fill { position:absolute; left:33px; width:8px; border-radius:4px; background:var(--mint); transition:top .2s ease, height .2s ease; }
+  #lever .fill.astern { background:var(--red); }
+  #lever .det { position:absolute; left:28px; width:18px; height:1.2px; background:var(--ink); }
+  #lever .det.stop { left:24px; width:26px; height:2px; }
+  #lever .opt { position:absolute; left:58px; transform:translateY(-50%); cursor:pointer; background:none; border:none; padding:4px; color:var(--soft); }
+  #lever .opt.on { color:var(--ink); }
+  #lever .handle { position:absolute; left:14px; width:46px; height:18px; margin-top:-9px; border-radius:4px; background:var(--brass); border:1px solid var(--ink); display:flex; align-items:center; justify-content:center; gap:5px; transition:top .2s ease; cursor:grab; }
+  #lever .handle i { width:1px; height:10px; background:rgba(29,42,56,.7); }
+
+  #helm { position:fixed; left:24px; bottom:24px; width:184px; height:184px; border-radius:50%; touch-action:none; cursor:grab; }
+  #helm .scale, #helm #wheel { position:absolute; left:0; top:0; }
+  #helm #wheel { left:17px; top:17px; will-change:transform; }
+  #speedPlate { position:fixed; left:224px; bottom:24px; padding:12px 18px; border-radius:10px; display:flex; flex-direction:column; gap:2px; }
+  #speedPlate .v { display:flex; align-items:baseline; gap:6px; }
+  #speedPlate .num { font-size:54px; line-height:.95; letter-spacing:-.02em; min-width:2.3ch; }
+  #speedPlate .kn { font-size:22px; }
+  #speedPlate .b { display:flex; gap:8px; align-items:center; }
+  #timeBadge { cursor:pointer; padding:2px 8px; border-radius:9px; border:1.2px solid var(--mint); background:transparent; color:var(--ink); font-size:9px; letter-spacing:.1em; }
+
+  #compass { position:fixed; right:24px; bottom:24px; width:244px; height:280px; }
+  #compass .ring { position:absolute; left:0; top:0; pointer-events:none; }
+  #mapWrap { position:absolute; left:24px; top:24px; width:196px; height:196px; border-radius:50%; overflow:hidden; background:#BBD5CE; cursor:pointer; }
+  #mapWrap #map { position:absolute; inset:0; }
+  #compass .coords { position:absolute; left:50%; top:252px; transform:translateX(-50%); padding:4px 12px; font-size:11px; letter-spacing:.04em; white-space:nowrap; }
+  #compass .osm { position:absolute; left:50%; top:228px; transform:translateX(-50%); font-size:8px; color:#1D2A38; background:rgba(238,229,207,.85); padding:1px 6px; border-radius:6px; white-space:nowrap; }
+  #compass .osm a { color:inherit; text-decoration:none; }
+  .quick { position:fixed; width:48px; height:48px; border-radius:50%; border:1.5px solid var(--brass); cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; }
+  .quick::after { content:''; position:absolute; inset:3px; border-radius:50%; border:1px solid var(--ink40); }
+  .quick svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .quick .k { position:absolute; right:-6px; bottom:-6px; width:18px; height:18px; border-radius:50%; background:var(--ink); color:var(--bg); font-size:9px; line-height:18px; text-align:center; }
+  .quick.on { border-color:var(--mint); box-shadow:0 0 0 2px rgba(127,227,203,.35); }
+  .quick:disabled { opacity:.45; cursor:default; }
+  .quick.pulse { animation:pulse .9s ease-out; }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(201,162,90,.7); } 100% { box-shadow:0 0 0 22px rgba(201,162,90,0); } }
+  #credits { position:fixed; left:50%; bottom:6px; transform:translateX(-50%); display:flex; align-items:center; gap:8px; padding:3px 10px; font-size:8px; letter-spacing:.06em; color:var(--soft); background:var(--panel); border-radius:9px; white-space:nowrap; }
+  #credits img { height:14px; display:block; }
+  #credits a { color:inherit; text-decoration:none; }
+
+  /* menu (glass while sailing) */
+  #menu { position:fixed; left:24px; top:84px; width:340px; padding:22px 24px; display:none; flex-direction:column; gap:12px; z-index:8; max-height:calc(100% - 108px); overflow:auto; }
+  #menu.show { display:flex; }
+  #menu .head { display:flex; justify-content:space-between; align-items:center; }
+  #menu .head .serif-i { font-size:44px; line-height:1; }
+  #menu .keys { display:flex; flex-direction:column; gap:7px; font-size:12px; }
+  #menu .keys div { display:flex; align-items:center; gap:4px; }
+  #menu label.chk { display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer; }
+  #menu label.chk input { accent-color:#7FE3CB; }
+
+  /* ---------- chart (paper, full map) ---------- */
+  #mapWrap.full { position:fixed; left:24px; top:24px; right:24px; bottom:24px; width:auto; height:auto; border-radius:0; cursor:default; z-index:20; box-shadow:0 10px 30px rgba(29,42,56,.3); }
+  body.chartOpen #hud > :not(#compass) { visibility:hidden; }
+  .chartOnly { display:none; }
+  #mapWrap.full .chartOnly { display:block; }
+  .band { position:absolute; z-index:3; pointer-events:none; background-color:var(--bg); }
+  .band.h { left:0; right:0; height:10px; background-image:repeating-linear-gradient(90deg, var(--ink) 0 36px, transparent 36px 72px); }
+  .band.v { top:0; bottom:0; width:10px; background-image:repeating-linear-gradient(180deg, var(--ink) 0 36px, transparent 36px 72px); }
+  .band.t { top:0; } .band.b { bottom:0; } .band.l { left:0; } .band.r { right:0; }
+  .frameLine { position:absolute; inset:0; border:1px solid var(--ink); z-index:3; pointer-events:none; }
+  .frameLine.inner { inset:10px; }
+  .wash { position:absolute; inset:0; z-index:2; pointer-events:none; background:url(../assets/ui/paper-grain.png); background-size:256px; opacity:.8; }
+  #gratLabels { position:absolute; inset:0; z-index:3; pointer-events:none; }
+  #gratLabels span { position:absolute; font-size:9px; letter-spacing:.06em; color:var(--ink); white-space:nowrap; }
+  #gratLabels span.lon { bottom:13px; transform:translateX(-50%); }
+  #gratLabels span.lat { left:13px; transform:translateY(50%) rotate(-90deg); transform-origin:left bottom; }
+  .chartHead { position:absolute; left:34px; right:34px; top:34px; z-index:4; display:flex !important; justify-content:space-between; align-items:flex-start; }
+  #mapWrap:not(.full) .chartHead { display:none !important; }
+  .chartHead .readout { display:flex; gap:16px; align-items:center; padding:8px 14px; }
+  .chartHead .readout svg { width:16px; height:16px; }
+  .chartHead .btns { display:flex; gap:8px; }
+  .chartHead .btns .btn:not(.primary) { background:url(../assets/ui/paper-grain.png), var(--panel); background-size:256px; }
+  .chartCart { position:absolute; left:34px; bottom:34px; z-index:4; padding:16px 20px; display:flex !important; flex-direction:column; gap:6px; }
+  #mapWrap:not(.full) .chartCart { display:none !important; }
+  .chartCart .sc { font-weight:600; font-size:20px; letter-spacing:.22em; }
+  .chartRose { position:absolute; z-index:2; left:22%; bottom:18%; width:180px; height:180px; opacity:.55; pointer-events:none; }
+  .chartAttr { position:absolute; right:14px; bottom:14px; z-index:4; font-size:10px; background:rgba(238,229,207,.85); padding:2px 8px; border-radius:10px; color:#1D2A38; }
+  #mapWrap:not(.full) .chartAttr { display:none; }
+  .chartAttr a { color:inherit; }
+  .shipMarker { width:30px; height:30px; }
+  body.chartOpen #compass .ring, body.chartOpen #compass .coords, body.chartOpen #compass .osm { visibility:hidden; }
+  .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { display:none; }
+
+  /* day/night: colours fade when the UI switches at dusk and dawn */
+  body.themefade .plate, body.themefade .btn, body.themefade kbd, body.themefade .seg button, body.themefade .quick, body.themefade #credits, body.themefade .overlay { transition:background-color 1.4s ease, color 1.4s ease, border-color 1.4s ease; }
+  body.themefade svg * { transition:fill 1.4s ease, stroke 1.4s ease; }
+  #map canvas { transition:filter 1.4s ease; }
+  body.night #map canvas { filter:brightness(.62) saturate(.8) sepia(.2); }
+  body.night #title .veil { background-color:rgba(59,51,36,.9); }
+  body.night .overlay { background-color:rgba(30,26,18,.84); }
+
+  #err { position:fixed; inset:0; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; font-size:16px; background:#EEE5CF; color:#1D2A38; z-index:40; }
+
+  @media (max-width:1200px) {
+    #banner { transform:translateX(-50%) scale(.82); transform-origin:top center; }
+    .cartouche { transform:translateY(-52%) scale(.86); transform-origin:left center; left:40px; }
+    .shipcard:not(.plates .shipcard) { transform:translateY(-52%) scale(.86); transform-origin:right center; right:40px; }
+  }
+  @media (max-height:760px) {
+    #lever { transform:scale(.8); transform-origin:left bottom; bottom:300px; }
+  }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "3d-tiles-renderer": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.js",
+  "3d-tiles-renderer/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.plugins.js"
+} }</script>
+</head>
+<body class="title">
+<canvas id="c"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 6.5V21M7.5 10h9M4 14q.5 6.5 8 7 7.5-.5 8-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-ship" viewBox="0 0 28 28"><path d="M14 2 L23 25 L14 19.5 L5 25 Z" fill="#7FE3CB" stroke="#1D2A38" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 22 22"><circle cx="11" cy="11" r="4.2"/><path d="M11 1.5V4M11 18v2.5M1.5 11H4M18 11h2.5M4.3 4.3 6 6M16 16l1.7 1.7M4.3 17.7 6 16M16 6l1.7-1.7"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 22 22"><path d="M15.5 14.5A7 7 0 0 1 8.5 4a7.2 7.2 0 1 0 9 9.2 7 7 0 0 1-2 1.3z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 22"><path d="M7 17h10.5a4 4 0 0 0 .3-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 17z"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14h10.5a4 4 0 0 0 .3-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/></symbol>
+    <symbol id="i-storm" viewBox="0 0 24 24"><path d="M7 13h10.5a4 4 0 0 0 .3-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 13zM12.5 14l-2.5 4h3l-2 4"/></symbol>
+    <symbol id="i-wind" viewBox="0 0 22 22"><path d="M11 20V3M6 8l5-5 5 5M11 17l4 2M11 14l4 2"/></symbol>
+    <symbol id="i-horn" viewBox="0 0 22 22"><path d="M3 9h4l8-5v14l-8-5H3zM18 8q1.6 3 0 6"/></symbol>
+    <symbol id="i-lights" viewBox="0 0 22 22"><path d="M11 3a5 5 0 0 1 3 9v2H8v-2a5 5 0 0 1 3-9zM8.5 17h5M9.5 19.5h3"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 22 22"><rect x="2.5" y="6.5" width="17" height="11" rx="2"/><circle cx="11" cy="12" r="3"/><path d="M7.5 6.5l1.5-2h4l1.5 2"/></symbol>
+    <symbol id="i-map" viewBox="0 0 22 22"><path d="M2.5 5.5 8 3.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2zM8 3.5v13M14 5.5v13"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 22 22"><path d="M4 17l5-6 4 3 5-9"/><circle cx="4" cy="17" r="1.8"/><circle cx="18" cy="5" r="1.8"/></symbol>
+    <symbol id="i-hazard" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 3"/><path d="M16 8v16M8 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= HUD (dark brass while sailing) ================= -->
+<div id="hud" class="glass">
+  <div id="brand"><div class="chip plate neat serif-i">Meridian</div><button id="menuBtn" class="btn" aria-label="Menu (Esc)"><i class="burger"><b></b></i>MENU</button></div>
+
+  <div id="banner" aria-label="Clock, heading and weather">
+    <div class="wing plate">
+      <div class="clock"><svg id="todIcon"><use href="#i-sun"/></svg><span id="clockTime" class="num">12:00</span><span id="clockPart" class="micro soft">MIDDAY</span></div>
+      <div class="wx"><svg id="wxIcon"><use href="#i-sun"/></svg><span id="wxName" class="serif-i">Clear</span><svg id="windArrow"><use href="#i-wind"/></svg><span id="windTxt" class="lbl">NW · 2 BFT</span></div>
+    </div>
+    <div class="plaque plate">
+      <div class="tape"><div id="tapeStrip"></div></div><i class="caret"></i>
+      <div class="readout"><span id="hdg" class="num">330°</span> <span id="hdgCard" class="lbl soft">NW</span></div>
+    </div>
+  </div>
+
+  <div id="hint" class="plate"><kbd>W</kbd><kbd>S</kbd>&nbsp;throttle&nbsp; · &nbsp;<kbd>A</kbd><kbd>D</kbd>&nbsp;steer&nbsp; · &nbsp;<kbd>T</kbd>&nbsp;time&nbsp; · &nbsp;<kbd>M</kbd>&nbsp;map&nbsp; · &nbsp;<kbd>ESC</kbd>&nbsp;menu</div>
+  <div id="warn" class="plate neat" role="alert"><svg width="32" height="32" style="color:var(--mag)"><use href="#i-hazard"/></svg><div><div class="t">Land ahead</div><div class="lbl soft">Reverse or turn</div></div></div>
+  <div id="status" class="plate lbl"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--brass)" stroke-width="1.2" stroke-dasharray="2 2.2"/><path d="M8 1 9.6 8 8 6.8 6.4 8Z" fill="var(--ink)"/></svg><span id="statusTxt">LOADING TERRAIN…</span></div>
+  <div id="notice" class="plate" role="status"><svg><use href="#i-cloud"/></svg><span class="lab lbl">WEATHER</span><span class="msg"></span></div>
+  <div id="perf" class="plate"></div>
+
+  <div id="lever" class="plate" aria-label="Throttle">
+    <span class="t micro soft">THROTTLE</span>
+    <div class="track"></div><div class="fill"></div>
+    <div class="handle"><i></i><i></i><i></i></div>
+  </div>
+  <div id="helm" aria-label="Rudder"></div>
+  <div id="speedPlate" class="plate">
+    <span class="micro soft">SPEED</span>
+    <div class="v"><span id="spd" class="num">0.0</span><span class="kn serif-i soft">kn</span></div>
+    <div class="b"><button id="timeBadge" class="micro" title="Time speed (T)">TIME ×5</button><span id="maxSpd" class="micro soft">MAX 19 KN</span></div>
+  </div>
+
+  <div id="compass">
+    <div id="mapWrap" class="paper" title="Open the chart (M)">
+      <div id="map"></div>
+      <div class="wash chartOnly"></div>
+      <div class="chartOnly"><div class="band h t"></div><div class="band h b"></div><div class="band v l"></div><div class="band v r"></div><div class="frameLine"></div><div class="frameLine inner"></div></div>
+      <div id="gratLabels" class="chartOnly"></div>
+      <svg class="chartRose chartOnly" id="chartRose" viewBox="-100 -100 200 200"></svg>
+      <div class="chartHead">
+        <div class="readout plate"><svg><use href="#i-ship"/></svg><span id="chShip" class="serif-i" style="font-size:20px">Fishing boat</span><span id="chPos" class="soft" style="font-size:12px">—</span><span id="chHdg" class="lbl">—</span></div>
+        <div class="btns"><button id="mapCenter" class="btn">Centre on ship</button><button id="mapClose" class="btn primary">Close · M</button></div>
+      </div>
+      <div class="chartCart plate neat"><span class="sc">Saronic Gulf</span><span class="serif-i soft" style="font-size:18px">Piraeus and approaches</span><div id="chartScale" class="scalebar" style="margin-top:4px"><div class="bar"><i></i><i></i><i></i><i></i><i></i></div><span style="left:-2px">0</span><span id="scaleMid" style="left:62px">5</span><span id="scaleEnd" style="left:124px">10 NM</span></div><span class="micro soft">Prototype chart — not for navigation</span></div>
+      <div class="chartAttr"><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+    </div>
+    <svg class="ring" id="ring" width="244" height="244" viewBox="0 0 244 244"></svg>
+    <div class="osm"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+    <div class="coords plate" id="pos">—</div>
+  </div>
+  <div id="quickWrap"></div>
+  <div id="credits"><a href="https://cesium.com/platform/cesium-ion/" target="_blank" rel="noopener" id="ionCredit"><img id="ionLogo" alt="Powered by Cesium ion" src="https://cdn.jsdelivr.net/npm/cesium@1.124.0/Build/Cesium/Assets/Images/ion-credit.png"></a><span>Imagery © Microsoft Bing</span></div>
+
+  <div id="menu" class="plate neat" role="dialog" aria-label="Menu">
+    <div class="head"><span class="serif-i">Menu</span><button class="btn ghost" id="menuClose">Close · Esc</button></div>
+    <div class="sec"><div class="row"><span class="lbl soft">Ship</span><button class="btn" id="changeShip">Change</button></div><span id="shipName" class="serif-i" style="font-size:22px">—</span></div>
+    <div class="sec">
+      <span class="lbl soft">Time of day</span><div class="seg" data-group="tod"></div>
+      <span class="lbl soft">Weather</span><div class="seg" data-group="wx"></div>
+      <label class="chk"><input type="checkbox" id="pauseClock"> Pause time of day</label>
+    </div>
+    <div class="sec keys">
+      <span class="lbl soft">Controls</span>
+      <div><kbd>W</kbd><kbd>S</kbd>&nbsp; throttle up / down</div>
+      <div><kbd>A</kbd><kbd>D</kbd>&nbsp; rudder left / right</div>
+      <div><kbd>T</kbd>&nbsp; time speed ×1 / ×5 / ×10</div>
+      <div><kbd>M</kbd>&nbsp; chart · <kbd>H</kbd>&nbsp; horn · <kbd>L</kbd>&nbsp; lights</div>
+      <div><kbd>C</kbd>&nbsp; reset camera · <kbd>R</kbd>&nbsp; reset ship</div>
+      <div><kbd>F</kbd>&nbsp; performance read-out</div>
+      <span class="micro soft">drag to look around · scroll to zoom · drag the wheel and lever on touch</span>
+    </div>
+    <div class="sec"><div class="row" style="justify-content:flex-start;gap:8px"><button class="btn" id="aboutBtn">About</button><button class="btn" id="titleBtn">Title screen</button></div></div>
+  </div>
+</div>
+
+<!-- ================= Title (paper chart) ================= -->
+<div id="title" class="paper">
+  <div class="veil"></div>
+  <div class="cartouche plate neat">
+    <div class="micro brass">Prototype 07 · Experience Design</div>
+    <h1 class="logo serif-i">Meridian</h1>
+    <div class="sub serif-i soft">a voyage on the real Earth</div>
+    <div class="orn"><i></i></div>
+    <div class="pos"><span class="soft">37°55′N · 23°36′E</span><span class="sc" style="font-size:14px">Off Piraeus</span></div>
+    <div class="menuList">
+      <button class="mi primary wait" id="tSail"><span class="label">Set sail</span><span class="arrow">→</span><span class="note" id="tSailNote">LOADING…</span></button>
+      <button class="mi" id="tShips"><span class="label">Ships</span></button>
+      <button class="mi" disabled><span class="label">Ports &amp; routes</span><span class="note">SOON</span></button>
+      <button class="mi" id="tAbout"><span class="label">About</span></button>
+    </div>
+    <div class="foot"><div class="scalebar"><div class="bar"><i></i><i></i><i></i><i></i><i></i></div><span style="left:-2px">0</span><span style="left:62px">5</span><span style="left:124px">10 NM</span></div><span class="micro soft">Mercator · Saronic Gulf</span></div>
+  </div>
+
+  <div class="shipcard plate neat" id="titleCard">
+    <div class="head"><span class="micro brass">Ship</span><span class="micro soft" id="tNum">— / 03</span></div>
+    <div class="figure"><img id="tThumb" alt=""></div>
+    <div class="namerow"><button class="round" id="tPrev" aria-label="Previous ship">‹</button><h3 id="tName">Loading…</h3><button class="round" id="tNext" aria-label="Next ship">›</button></div>
+    <div class="orn"><i></i></div>
+    <div class="spec" id="tSpec">&nbsp;</div>
+    <div class="blurb serif" id="tBlurb">&nbsp;</div>
+    <div id="tStats"></div>
+    <div class="sec"><div class="row"><span class="lbl soft">Start</span><span style="display:flex;gap:6px;align-items:center"><svg class="anchor"><use href="#i-anchor"/></svg><span class="sc" style="font-size:14px">Piraeus</span></span></div></div>
+    <div class="sec">
+      <span class="lbl soft">Time of day</span><div class="seg" data-group="tod"></div>
+      <span class="lbl soft">Weather</span><div class="seg" data-group="wx"></div>
+    </div>
+  </div>
+
+  <div class="loader plate">
+    <div class="from"><svg class="anchor"><use href="#i-anchor"/></svg><span class="sc">Piraeus</span></div>
+    <div class="course"><div class="dash"></div><div class="prog" id="tProg"></div><svg class="boat" id="tBoat"><use href="#i-ship"/></svg></div>
+    <span class="lbl" id="tLoad">LOADING SHIPS…</span>
+  </div>
+</div>
+
+<div id="select" class="overlay paper"><div class="wrap">
+  <span class="micro brass">3 ships</span>
+  <h2 class="serif">Choose your ship</h2>
+  <div class="plates" id="cards"></div>
+  <span id="loading" class="lbl soft">LOADING SHIPS…</span>
+  <button class="btn ghost" id="selectBack">Back · Esc</button>
+</div></div>
+
+<div id="about" class="overlay paper"><div class="box plate neat">
+  <span class="micro brass">About</span>
+  <h2 class="serif">Meridian</h2>
+  <p class="lead">A browser-based sailing experience on a 3D model of the real Earth. Prototype 07 adds weather that changes as you sail, from clear skies to cloud, rain and storms, over a sky that follows a 30-minute day, on top of real terrain and coastlines, starting off Piraeus in the Saronic Gulf.</p>
+  <div class="orn"><i></i></div>
+  <p><b>3D MODELS</b>&nbsp; “Full Low Poly Sea &amp; Ships Pack” (<a href="https://skfb.ly/pIT9V" target="_blank" rel="noopener">skfb.ly/pIT9V</a>) by Muyaya Concept, licensed under <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Scaled for use here.</p>
+  <p><b>TERRAIN</b>&nbsp; Cesium World Terrain and Bing Maps aerial imagery, streamed via <a href="https://cesium.com/platform/cesium-ion/" target="_blank" rel="noopener">Cesium ion</a>. Imagery © Microsoft. Colours simplified.</p>
+  <p><b>MAP</b>&nbsp; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> · Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Restyled as a chart.</p>
+  <p><b>BUILT WITH</b>&nbsp; three.js, 3DTilesRendererJS and MapLibre GL JS. Type: Cormorant Garamond, Newsreader, Intel One Mono.</p>
+  <div><button class="btn" id="aboutClose">Close</button></div>
+</div></div>
+
+<div id="err">This prototype needs WebGL, which this browser or device doesn’t provide.</div>
+<script type="module" src="main.js?v=25"></script>
+</body>
+</html>
