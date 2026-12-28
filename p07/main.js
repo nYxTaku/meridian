@@ -1037,8 +1037,9 @@ function updateSky() {
     greyTo(cu.uLit.value, 1 - 0.5 * d, d); greyTo(cu.uShade.value, 1 - 0.72 * d, d);
   }
   C.deep.lerpColors(DEEP0, DEEP_STORM, 0.9 * d); C.crest.lerpColors(CREST0, CREST_STORM, 0.9 * d); oceanMat.uniforms.uOvercast.value = d;
-  const key = keyClear * (1 - 0.86 * d);
-  hemi.intensity *= 1 - 0.45 * d; skyState.amb *= 1 - 0.3 * d;
+  const dl = d * (1 - 0.5 * skyState.night); // moonlight is already dim: overcast takes less of it, so a night storm stays readable
+  const key = keyClear * (1 - 0.86 * dl);
+  hemi.intensity *= 1 - 0.45 * dl; skyState.amb *= 1 - 0.3 * dl;
   if (fl > 0) { // lightning lights the sky, the clouds and the sea for a moment
     hemi.intensity += 2.4 * fl; skyState.amb += 0.45 * fl;
     C.zenith.r += 0.05 * fl; C.zenith.g += 0.06 * fl; C.zenith.b += 0.1 * fl; C.horizon.r += 0.04 * fl; C.horizon.g += 0.05 * fl; C.horizon.b += 0.08 * fl;
