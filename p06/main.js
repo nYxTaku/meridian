@@ -41,11 +41,14 @@ const setStatus = (txt) => { if (txt) { statusTxt.textContent = txt; statusEl.cl
 // ---------- ships ----------
 const SHIPS = [
   { id: 'fishing',   name: 'Fishing boat',   file: 'fishing_boat.glb',   scale: 1.0, lift: 0.9, maxSpeed: 10.0, accel: 0.60, turn: 0.42,  resp: 3.2, heel: 0.12, zoom: 24,  pitch: 0.26,
-    stats: { speed: 5, turning: 5, stability: 2 }, blurb: 'Small and quick. Turns sharply, rides every wave.' },
+    stats: { speed: 5, turning: 5, stability: 2 }, blurb: 'Small and quick. Turns sharply, rides every wave.',
+    nav: { port: [0.95, 0.95, -0.55], stbd: [-0.95, 0.95, -0.55], mast: [0, 1.42, -1.3], stern: [0, 0.3, -3.35], size: 0.8 } },
   { id: 'freighter', name: 'Freighter',      file: 'freighter.glb',      scale: 3.0, lift: 0.5, maxSpeed: 7.5,  accel: 0.20, turn: 0.15,  resp: 1.5, heel: 0.05, zoom: 72,  pitch: 0.32,
-    stats: { speed: 3, turning: 3, stability: 4 }, blurb: 'Mid-size cargo vessel. Steady, with a wider turn.' },
+    stats: { speed: 3, turning: 3, stability: 4 }, blurb: 'Mid-size cargo vessel. Steady, with a wider turn.',
+    nav: { port: [1.17, 1.5, -3.35], stbd: [-1.17, 1.5, -3.35], mast: [0, 2.84, 4.04], stern: [0, 0.45, -6.55], size: 0.62 } },
   { id: 'container', name: 'Container ship', file: 'container_ship.glb', scale: 7.0, lift: 0.6, maxSpeed: 6.5,  accel: 0.13, turn: 0.075, resp: 0.9, heel: 0.02, zoom: 140, pitch: 0.38,
-    stats: { speed: 2, turning: 1, stability: 5 }, blurb: 'Large and heavy. Slow to speed up and to turn.' },
+    stats: { speed: 2, turning: 1, stability: 5 }, blurb: 'Large and heavy. Slow to speed up and to turn.',
+    nav: { port: [2.04, 1.62, -1.85], stbd: [-2.04, 1.62, -1.85], mast: [0, 1.34, 2.85], stern: [0, 0.6, -4.25], size: 0.54 } },
 ];
 
 // ---------- waves (shared by GPU and CPU) ----------
@@ -977,25 +980,43 @@ function updateSky() {
   // navigation lights: on automatically after dusk, or as set with L
   lightsOn = lightsOverride ?? skyState.night > 0.35;
   const op = lightsOn ? 0.35 + 0.65 * Math.max(skyState.night, 0.25) : 0;
-  for (const l of navLights) { l.visible = op > 0; l.material.opacity = op; }
+  for (const l of navLights) { const o = op > 0 && l.parent ? op * navArcFade(l) : 0; l.visible = o > 0.01; l.material.opacity = o; }
   if (quickBtn.lights.classList.contains('on') !== lightsOn) quickBtn.lights.classList.toggle('on', lightsOn);
 }
-// navigation lights: red port, green starboard, white masthead and stern
+// navigation lights: red port, green starboard, white masthead and stern.
+// Anchored in each model's own coordinates and parented to the model, so they ride its scale, lift, pitch and roll.
 const glowTex = (() => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;
   const g = cv.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.2, 'rgba(255,255,255,0.8)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.18)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.1, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.24, 'rgba(255,255,255,0.35)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.07)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
-const navLights = ['#ff3b30', '#35e08a', '#fff4d6', '#fff4d6'].map(c => {
+// key, colour, size factor, visible arc: direction (model space, toward the viewer) and half-angle in degrees
+const NAV = [
+  ['port',  '#ff3b30', 1.0,  [1, 0, 0.38],  112.5],  // dead ahead to 22.5° abaft the port beam
+  ['stbd',  '#35e08a', 1.0,  [-1, 0, 0.38], 112.5],
+  ['mast',  '#fff4d6', 0.9,  [0, 0, 1],     112.5],  // all round the bow, 225°
+  ['stern', '#fff4d6', 0.85, [0, 0, -1],    67.5],   // over the stern, 135°
+];
+const navLights = NAV.map(([key, c, f, dir, half]) => {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
-  sp.visible = false; sp.renderOrder = 2; shipRoot.add(sp); return sp;
+  sp.visible = false; sp.renderOrder = 2;
+  sp.userData = { key, f, dir: new THREE.Vector3(...dir).normalize(), cosEdge: Math.cos(half * Math.PI / 180) };
+  return sp;
 });
 function placeNavLights() {
-  if (!def) return;
-  const s = Math.max(1.4, def.L * 0.06);
-  const pos = [[def.W * 0.5, def.H * 0.5, def.L * 0.08], [-def.W * 0.5, def.H * 0.5, def.L * 0.08], [0, def.H * 0.97, def.L * 0.12], [0, def.H * 0.42, -def.L * 0.48]];
-  navLights.forEach((l, i) => { l.position.set(...pos[i]); l.scale.setScalar(i < 2 ? s : s * 0.85); });
+  if (!def || !def.nav) return;
+  const model = def.obj.children[0];
+  for (const l of navLights) { model.add(l); l.position.set(...def.nav[l.userData.key]); l.scale.setScalar(def.nav.size * l.userData.f); }
+}
+// fade each light by whether the viewer is inside its arc (soft edge of about 8°)
+const _camLocal = new THREE.Vector3(), _toCam = new THREE.Vector3();
+function navArcFade(l) {
+  l.parent.worldToLocal(_camLocal.copy(camera.position));
+  _toCam.copy(_camLocal).sub(l.position); _toCam.y = 0;
+  if (_toCam.lengthSq() < 1e-6) return 1;
+  const c = _toCam.normalize().dot(l.userData.dir);
+  return smoothstep(l.userData.cosEdge - 0.14, l.userData.cosEdge + 0.02, c);
 }
 
 // ---------- loop ----------
@@ -1150,4 +1171,4 @@ requestAnimationFrame(step);
 loadShips().catch(e => { tLoad.textContent = 'COULD NOT LOAD THE SHIP MODELS — RELOAD'; document.getElementById('loading').textContent = 'COULD NOT LOAD THE SHIP MODELS. RELOAD TO TRY AGAIN.'; console.error(e); });
 
 // debug handle for inspecting the live page
-window.__meridian = { world, skyState, setTod, setWx, tiles, ship, camera, scene, renderer, THREE, get map() { return map; }, terrainAt, surfaceAt, isLand, get seaHeight() { return seaHeight; }, get calibrated() { return calibrated; }, get terrainLoaded() { return terrainLoaded; }, get spawnChecked() { return spawnChecked; } };
+window.__meridian = { world, skyState, setTod, setWx, previewShip, cam, navLights, tiles, ship, camera, scene, renderer, THREE, get map() { return map; }, terrainAt, surfaceAt, isLand, get seaHeight() { return seaHeight; }, get calibrated() { return calibrated; }, get terrainLoaded() { return terrainLoaded; }, get spawnChecked() { return spawnChecked; } };
